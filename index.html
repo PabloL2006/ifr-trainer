@@ -225,13 +225,11 @@ details summary::-webkit-details-marker{display:none}
 const EXAM_DATE = "2026-12-18T09:00:00";
 
 const PLAN = [
-  { day: "Fr 11.12. abends", units: ["u0", "u1"], note: "Soll/Haben auffrischen + Framework. Leichter Einstieg, 60–90 Min." },
-  { day: "Sa 12.12.", units: ["u2", "u3", "u4"], note: "Income Statement, Bilanz, PPE-Anschaffung inkl. Zinsaktivierung." },
-  { day: "So 13.12.", units: ["u5", "u6"], note: "Abschreibung, Impairment, Abgang. Intangibles, Goodwill, Depletion." },
-  { day: "Mo 14.12.", units: ["u7", "u8"], note: "Receivables (Allowance!) und Provisions (Coupons, Premiums, Warranties). Beides ist im Review-Blatt stark vertreten." },
-  { day: "Di 15.12.", units: ["u9", "u10"], note: "Equity und EPS. EPS ist das größte Einzelthema im Review-Blatt: voller Fokus." },
-  { day: "Mi 16.12.", units: ["u11", "u12"], note: "Investments (Fair Value vs. Equity Method) und Long-term Contracts (POC vs. Completed Contract)." },
-  { day: "Do 17.12.", units: ["exam"], note: "Probeklausur, Fehlerkiste leeren, Formelblatt einmal komplett von Hand schreiben." }
+  { date: "2026-12-13", day: "So 13.12.", units: ["u1", "u2", "u3", "u4"], note: "Schnelle Punkte: Framework, GuV, Bilanz, PPE-Anschaffung inkl. Zinsaktivierung. Ca. 3–4 Std." },
+  { date: "2026-12-14", day: "Mo 14.12.", units: ["u5", "u6", "u7"], note: "Abschreibung, Impairment, Abgang · Intangibles, Goodwill, Depletion · Receivables (Allowance, Aging). Ca. 4 Std." },
+  { date: "2026-12-15", day: "Di 15.12.", units: ["u8", "u9"], note: "Provisions (Coupons, Premiums, Warranties) und Equity (Treasury, Dividends). Beides stark im Review-Blatt. Ca. 4 Std." },
+  { date: "2026-12-16", day: "Mi 16.12.", units: ["u10", "u12"], note: "EPS und Long-term Contracts: die zwei größten Klausurthemen. Ca. 5 Std., EPS zuerst." },
+  { date: "2026-12-17", day: "Do 17.12.", units: ["u11", "exam"], note: "Vormittags Investments, danach Probeklausur (25 Aufgaben), Fehlerkiste leeren, Formelblatt einmal komplett von Hand." }
 ];
 
 const UNITS = [
@@ -735,8 +733,8 @@ const ICONS = { u0: "⚖️", u1: "🏛️", u2: "📈", u3: "🧾", u4: "🏗�
 const LICON = ["📘", "✏️", "🎯", "🏆"];
 
 function planIndex() {
-  const d0 = new Date("2026-12-11T00:00:00"), n = Math.floor((new Date() - d0) / 864e5);
-  return Math.max(0, Math.min(PLAN.length - 1, n));
+  const t = todayStr(), i = PLAN.findIndex(p => p.date === t);
+  return i >= 0 ? i : t < PLAN[0].date ? 0 : PLAN.length - 1;
 }
 function nextLesson() {
   const p = PLAN[planIndex()];
@@ -970,7 +968,7 @@ function nextDueTxt() {
 function viewPlan() {
   const pi = planIndex();
   return `<h1>Strategie</h1>
-  <div class="glass card"><h2>Wie du in 7 Tagen durchkommst</h2><div class="body">
+  <div class="glass card"><h2>Wie du bis Freitag durchkommst</h2><div class="body">
     <p><b>1. Prioritäten aus dem Review-Blatt.</b> Das Review-Blatt vom Dezember ist das stärkste Signal für die Klausur: EPS (6 Aufgaben), Long-term contracts (3), Provisions/Coupons/Premiums (3), Receivables (2), Equity (4), Investments (3), Intangibles (3). Diese Units sind 🔥 markiert und bekommen die meiste Zeit. Framework, Bilanz und GuV bringen schnelle MC-Punkte und werden kurz gehalten.</p>
     <p><b>2. Erst Soll/Haben.</b> Fast jede Aufgabe ist am Ende eine Buchung oder eine Kontoabstimmung (Allowance, Treasury, Warranty Liability). Der Crashkurs am Anfang spart dir später Zeit.</p>
     <p><b>3. Jede Lektion: verstehen → selbst rechnen → Fehler wiederholen.</b> Kurze Konzeptkarte, dann sofort aktiver Abruf. Falsche Aufgaben kommen am Ende der Lektion nochmal und landen in der Fehlerkiste.</p>
