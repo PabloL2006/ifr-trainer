@@ -218,11 +218,15 @@ details summary::-webkit-details-marker{display:none}
 .steps{background:color-mix(in srgb,var(--c,var(--accent)) 14%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--accent)) 35%,transparent)}
 .steps ol{margin:.4em 0 0;padding-left:1.3em}.steps li{margin:.35em 0}
 .ex{background:color-mix(in srgb,#34d27b 12%,transparent);border:1px solid color-mix(in srgb,#34d27b 35%,transparent);font-variant-numeric:tabular-nums}
-.ex b:first-child,.trap b:first-child,.steps>b:first-child{display:block;margin-bottom:4px}
+.ex>b:first-child,.trap>b:first-child,.steps>b:first-child{display:block;margin-bottom:4px}
 .trap{background:color-mix(in srgb,#ff9a3c 13%,transparent);border:1px solid color-mix(in srgb,#ff9a3c 40%,transparent)}
 .hintbox{max-height:84dvh;overflow:auto}
 .hintbox details{border-top:1px solid var(--line);padding:10px 0}
 .hintbox details summary{font-size:15px}
+.terms{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.term{padding:12px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.term>b{display:block;font-size:16px;margin-bottom:4px}.term p{margin:.2em 0;font-size:15.5px;line-height:1.5}
+.term .eg{color:var(--sub);font-size:14.5px}
 
 </style>
 </head>
@@ -1160,6 +1164,65 @@ const HINTS = {
 "R22": "Treasury: Kauf, zwei Verkäufe (über/unter 30). Stock dividend 10% auf 100,000 Aktien zu 32. RE + NI.",
 "R23": "Basic, dann Bonds: 20M × 5% × 0.7 / (20,000 × 30). Kleiner als Basic → einbeziehen."
 };
+
+
+// ── Erklär-Karten für Konzept-Units (Fließtext statt Stichworte) ──
+const T = (title, html) => ({ t: "learn", title, body: html });
+const DL = rows => `<div class=terms>${rows.map(([t, d, e]) => `<div class=term><b>${t}</b><p>${d}</p>${e ? `<p class=eg>Beispiel: ${e}</p>` : ""}</div>`).join("")}</div>`;
+Object.assign(LEARN, {
+"u0.0": [
+  T("Warum es Soll und Haben gibt", `<p class=lead>Buchhaltung hält zwei Seiten fest: <b>woher</b> das Geld bzw. der Wert kommt und <b>wohin</b> er geht. Jede Buchung hat deshalb zwei Seiten, die gleich groß sind.</p>
+  <p>Das Grundgerüst ist die Bilanzgleichung:</p><div class=f>Assets = Liabilities + Equity</div>
+  <p>Links steht, was die Firma <b>hat</b> (Cash, Maschinen, Forderungen). Rechts steht, <b>wem es gehört</b>: entweder Gläubigern (Liabilities, z. B. Bankkredit) oder den Eigentümern (Equity). Beide Seiten sind immer gleich groß, weil jedes Asset irgendwie finanziert wurde.</p>
+  <div class=ex><b>Beispiel</b>Du nimmst 10,000 € Kredit auf. Cash (Asset) steigt um 10,000, Notes payable (Liability) steigt um 10,000. Die Gleichung bleibt im Gleichgewicht.</div>`),
+  T("Debit und Credit: die DEALER-Regel", `<p class=lead><b>Debit (Dr)</b> ist die linke Seite eines Kontos, <b>Credit (Cr)</b> die rechte. Welche Seite ein Konto <b>erhöht</b>, hängt von der Kontoart ab. Die Eselsbrücke heißt DEALER:</p>
+  ${DL([["D · E · A → steigen im Debit", "<b>D</b>ividends, <b>E</b>xpenses (Aufwand), <b>A</b>ssets (Vermögen)", "Miete bezahlt → Rent expense steigt → Debit"], ["L · E · R → steigen im Credit", "<b>L</b>iabilities, <b>E</b>quity, <b>R</b>evenues (Erträge)", "Umsatz gemacht → Sales revenue steigt → Credit"]])}
+  <p>Soll ein Konto <b>sinken</b>, buchst du auf die jeweils <b>andere</b> Seite. Cash geht raus → Cash ist ein Asset → sinkt → Credit.</p>
+  <div class=trap><b>Falle</b>„Credit“ heißt hier nicht „Guthaben“ wie bei der Bank. Es heißt einfach „rechte Seite“.</div>`)
+],
+"u0.1": [
+  T("Einen Buchungssatz bauen", `<p class=lead>Ein Buchungssatz beantwortet drei Fragen. Wenn du die der Reihe nach beantwortest, kommst du immer zum richtigen Ergebnis.</p>
+  <div class=steps><b>So gehst du vor</b><ol><li><b>Welche Konten</b> sind betroffen? (Was hat sich verändert?)</li><li><b>Welche Art</b> ist jedes Konto? Asset, Liability, Equity, Revenue oder Expense?</li><li><b>Steigt oder sinkt</b> es? Daraus ergibt sich mit DEALER die Seite.</li><li>Kontrolle: Summe Debit = Summe Credit.</li></ol></div>
+  <div class=ex><b>Beispiel</b>Du kaufst eine Maschine für 10,000 € bar.<br>Konten: Equipment und Cash. Beide sind Assets. Equipment steigt → Debit. Cash sinkt → Credit.<br><b>Dr Equipment 10,000 / Cr Cash 10,000</b></div>
+  <p>Im Buchungssatz steht <b>Debit immer zuerst</b>, Credit eingerückt darunter.</p>`)
+],
+"u0.2": [
+  T("Kontra-Konten: Minus-Konten mit eigenem Namen", `<p class=lead>Manchmal will man einen Wert verringern, ohne das Originalkonto anzufassen, damit man den ursprünglichen Betrag noch sieht. Dafür gibt es Kontra-Konten. Sie stehen direkt unter dem Konto, das sie verringern.</p>
+  ${DL([["Accumulated Depreciation", "Summe aller bisherigen Abschreibungen auf eine Maschine. Die Maschine bleibt mit ihrem Kaufpreis stehen, darunter steht, wie viel schon „verbraucht“ ist.", "Equipment 60,000 − Acc. Dep. 49,000 = Buchwert 11,000"], ["Allowance for Doubtful Accounts", "Geschätzter Teil der Forderungen, der wohl nie bezahlt wird.", "AR 100,000 − Allowance 5,000 = 95,000 erwartet"], ["Treasury Shares", "Zurückgekaufte eigene Aktien. Sie verringern das Eigenkapital und stehen deshalb im Debit.", null]])}`),
+  T("Accrual: buchen, wenn es passiert, nicht wenn Geld fließt", `<p class=lead>IFRS bucht nach dem <b>Accrual-Prinzip</b>: Ertrag und Aufwand gehören in die Periode, in der die Leistung erbracht oder verbraucht wird. Wann das Geld fließt, ist egal.</p>
+  <p>Daraus entstehen Abgrenzungskonten. Bekommst du Geld <b>vorher</b>, schuldest du noch die Leistung (<b>Unearned revenue</b>, Liability). Leistest du <b>vorher</b> und das Geld kommt später, hast du eine Forderung (<b>Accounts receivable</b>).</p>
+  <div class=ex><b>Beispiel</b>Kunde zahlt im Dezember 3,000 € für eine Beratung im Januar. Dezember: Dr Cash 3,000 / Cr Unearned Revenue 3,000. Erst im Januar wird daraus Revenue.</div>`)
+],
+"u1.0": [
+  T("Wofür das Framework überhaupt da ist", `<p class=lead>Das Conceptual Framework ist das „Grundgesetz“ der IFRS. Es sagt nicht, wie eine einzelne Buchung geht. Es erklärt, <b>wozu</b> Abschlüsse da sind und welche Eigenschaften gute Informationen haben müssen. Wenn ein Standard keine Antwort gibt, entscheidet man nach dem Framework.</p>
+  <p>Es hat drei Ebenen, wie ein Haus:</p>
+  ${DL([["Level 1: Objective (das Warum)", "Abschlüsse sollen Informationen liefern, mit denen <b>Investoren und Kreditgeber</b> entscheiden können, ob sie Geld geben, halten oder abziehen.", "Eine Bank prüft den Abschluss, bevor sie einen Kredit vergibt."], ["Level 2: Qualitative characteristics + Elements (die Brücke)", "Welche Eigenschaften müssen die Infos haben, und aus welchen Bausteinen (Assets, Liabilities …) besteht ein Abschluss?", null], ["Level 3: Assumptions, Principles, Constraints (das Wie)", "Die praktischen Regeln: Going concern, Accrual, Revenue recognition, Kosten-Nutzen …", null]])}`),
+  T("Relevance: Hilft mir die Info bei der Entscheidung?", `<p class=lead>Eine Info ist <b>relevant</b>, wenn sie eine Entscheidung verändern kann. Dafür gibt es drei Bestandteile:</p>
+  ${DL([["Predictive value", "Die Info hilft, die <b>Zukunft</b> vorherzusagen.", "Aus dem Umsatztrend der letzten Jahre schätzt ein Analyst den nächsten Umsatz."], ["Confirmatory value", "Die Info <b>bestätigt oder korrigiert</b> frühere Erwartungen.", "Der tatsächliche Gewinn zeigt, ob die Prognose vom letzten Jahr stimmte."], ["Materiality", "Die Info ist <b>wesentlich</b>, wenn ihr Weglassen oder ein Fehler darin die Entscheidung beeinflussen könnte. Was wesentlich ist, hängt von der Größe der Firma ab.", "Ein Fehler von 5,000 € ist bei einem Konzern unwesentlich, bei einem Kiosk wesentlich."]])}`),
+  T("Faithful representation: Stimmt das Bild mit der Realität überein?", `<p class=lead>Eine Info ist <b>faithfully represented</b>, wenn sie die wirtschaftliche Realität so zeigt, wie sie ist. Auch dafür gibt es drei Bestandteile:</p>
+  ${DL([["Completeness", "Alles Nötige ist drin, nichts Wichtiges fehlt.", "Eine Klage, die wahrscheinlich verloren wird, wird nicht verschwiegen."], ["Neutrality", "Die Info ist nicht geschönt oder gefärbt, um ein bestimmtes Ergebnis zu erreichen.", "Man wählt nicht die Abschreibungsmethode, die den Bonus des Managements erhöht."], ["Free from error", "Keine Fehler in der Beschreibung oder im Vorgehen. Schätzungen sind erlaubt, wenn sie sauber gemacht und erklärt sind.", null]])}
+  <p><b>Enhancing characteristics</b> machen gute Infos noch besser: <b>Comparability</b> (mit anderen Firmen und Jahren vergleichbar), <b>Verifiability</b> (unabhängige Prüfer kämen zum gleichen Ergebnis), <b>Timeliness</b> (rechtzeitig verfügbar), <b>Understandability</b> (klar dargestellt).</p>
+  <p><b>Cost constraint:</b> Eine Info wird nur verlangt, wenn ihr Nutzen größer ist als die Kosten, sie zu erstellen.</p>`)
+],
+"u1.1": [
+  T("Die 5 Elements: Bausteine jedes Abschlusses", `<p class=lead>Alles in Bilanz und GuV gehört zu einem von fünf Elementen. In der Klausur musst du sie erkennen und abgrenzen können.</p>
+  ${DL([["Asset", "Eine Ressource, die die Firma <b>kontrolliert</b>, die aus einem <b>vergangenen Ereignis</b> stammt und von der man <b>künftigen Nutzen</b> erwartet.", "Eine gekaufte Maschine. Nicht: ein Mitarbeiter (wird nicht kontrolliert wie ein Gegenstand)."], ["Liability", "Eine <b>gegenwärtige Verpflichtung</b> aus der Vergangenheit, die voraussichtlich zu einem Abfluss führt.", "Ein Bankkredit, eine Garantie-Rückstellung."], ["Equity", "Der <b>Rest</b>: Assets minus Liabilities. Das, was den Eigentümern gehört.", null], ["Income", "Zunahme des wirtschaftlichen Nutzens, die das Equity erhöht, aber <b>nicht</b> durch Einlagen der Eigentümer.", "Umsatz, Zinserträge."], ["Expenses", "Abnahme des Nutzens, die das Equity senkt, aber <b>nicht</b> durch Ausschüttungen an Eigentümer.", "Gehälter, Abschreibung. Nicht: Dividenden."]])}`),
+  T("Assumptions: Was als gegeben vorausgesetzt wird", `<p class=lead>Damit Abschlüsse überhaupt funktionieren, werden ein paar Grundannahmen getroffen:</p>
+  ${DL([["Economic entity", "Die Firma ist von ihren Eigentümern getrennt. Private Dinge des Chefs gehören nicht in die Firmenbücher.", "Das Privatauto des Inhabers steht nicht in der Bilanz."], ["Going concern", "Man geht davon aus, dass die Firma weiterläuft. Deshalb werden Maschinen über Jahre abgeschrieben und nicht zum Schrottwert gezeigt.", null], ["Monetary unit", "Alles wird in Geld gemessen, und man nimmt an, dass Geld seinen Wert hält (Inflation wird ignoriert).", null], ["Periodicity", "Das Leben der Firma wird in Perioden (Jahr, Quartal) aufgeteilt, damit man regelmäßig berichten kann.", null], ["Accrual basis", "Buchen, wenn etwas passiert, nicht wenn Geld fließt.", null]])}`),
+  T("Principles: die Grundregeln", `${DL([["Measurement", "Bewertung zum <b>Historical cost</b> (was es gekostet hat, gut überprüfbar) oder zum <b>Fair value</b> (was man heute dafür bekäme, aktueller). Fair value hat drei Stufen: <b>Level 1</b> = Börsenkurs für genau dieses Asset; <b>Level 2</b> = andere beobachtbare Marktdaten; <b>Level 3</b> = eigene Annahmen, am unsichersten.", "Aktie an der Börse → Level 1. Selbst geschätzter Wert einer Beteiligung → Level 3."], ["Revenue recognition", "Umsatz wird gebucht, wenn die <b>Leistung erbracht</b> ist (performance obligation satisfied), nicht bei Vertragsunterschrift oder Zahlung.", null], ["Expense recognition", "Aufwand folgt dem Umsatz (<b>Matching</b>). Kosten, die direkt zu Produkten gehören, werden beim Verkauf Aufwand. <b>Period costs</b> (Verwaltung, Werbung) werden sofort Aufwand.", "Gehalt der Buchhaltung → sofort Aufwand."], ["Full disclosure", "Alles, was für die Entscheidung wichtig ist, muss gezeigt werden: in Bilanz, GuV oder im Anhang.", null]])}`)
+],
+"u3.0": [
+  T("Wofür die Bilanz gut ist und wofür nicht", `<p class=lead>Die Bilanz (Statement of Financial Position) ist eine <b>Momentaufnahme</b> an einem Stichtag: Was hat die Firma, was schuldet sie, was gehört den Eigentümern?</p>
+  ${DL([["Liquidity", "Kann die Firma ihre kurzfristigen Rechnungen bezahlen? (Current assets vs. current liabilities)", null], ["Solvency", "Kann sie langfristig ihre Schulden bedienen? (Wie viel Fremdkapital im Verhältnis?)", null], ["Financial flexibility", "Kann sie auf Überraschungen reagieren, z. B. schnell Geld beschaffen?", null]])}
+  <p><b>Nicht</b> geeignet für: <b>Profitability</b> (das zeigt die GuV) und den <b>Cash aus dem laufenden Geschäft</b> (das zeigt die Kapitalflussrechnung).</p>
+  <div class=trap><b>Grenzen der Bilanz</b>Vieles steht zu historischen Kosten statt zum heutigen Wert. Viele Zahlen sind Schätzungen. Und wertvolle Dinge fehlen ganz, z. B. eine selbst aufgebaute Marke oder gute Mitarbeiter.</div>`),
+  T("Current oder non-current?", `<p class=lead>Die wichtigste Unterscheidung in der Bilanz: Was wird <b>bald</b> zu Cash bzw. muss <b>bald</b> bezahlt werden?</p>
+  <div class=f>Current = innerhalb von 1 Jahr ODER innerhalb des operating cycle, je nachdem was LÄNGER ist</div>
+  <p>Der <b>operating cycle</b> ist die Zeit von „Geld für Ware ausgeben“ bis „Geld vom Kunden bekommen“. Bei einem Weinhändler mit 3 Jahre lagerndem Wein ist das länger als 1 Jahr, also gilt der Zyklus.</p>
+  ${DL([["Current assets", "Cash, Cash equivalents (bis 3 Monate Laufzeit), Receivables, Inventories (inkl. Work in process), Prepaid expenses", null], ["Non-current assets", "PPE (Maschinen, Gebäude), Intangibles (Patente, Goodwill), langfristige Investments, Other assets (z. B. stillgelegte Anlagen zum Verkauf)", null], ["Current liabilities", "Accounts payable, Gehalts- und Lohnabzüge, Unearned revenue, kurzfristiger Teil langfristiger Schulden, kurzfristige Provisions, Bank overdraft", null]])}
+  <p><b>Net assets</b> = Total assets − Total liabilities (= Equity).</p>`)
+]
+});
 
 // Anwenden: Konzeptkarten ersetzen, Hinweise anhängen
 UNITS.forEach(u => u.lessons.forEach((l, li) => {
