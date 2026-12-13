@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IFR Trainer</title>
+<meta name="claude:search" content="Duolingo-artiges Lernspiel für International Financial Reporting (IFRS) mit Lernpfad, Lektionen, Buchungssatz-Baukasten, Spaced Repetition und Probeklausur. Liquid-Glass-Design im Apple-Stil, für iPhone als Web-App. Themen: EPS, Provisions, Receivables, Equity, Investments, Revenue Recognition, PPE.">
+<meta name="description" content="Lernspiel International Financial Reporting, SRH Heidelberg">
+<meta name="theme-color" content="#0b0f1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#eef1fb" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IFR">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#0b0f1e; --txt:#f4f6ff; --sub:rgba(235,240,255,.62); --line:rgba(255,255,255,.14);
+  --glass:rgba(255,255,255,.08); --glass2:rgba(255,255,255,.14); --glassHi:rgba(255,255,255,.35);
+  --ok:#34d27b; --bad:#ff5a6e; --accent:#7c8cff; --gold:#ffc93c;
+  --r:24px; --shadow:0 10px 40px rgba(0,0,0,.35);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root{ --bg:#eef1fb; --txt:#10132a; --sub:rgba(16,19,42,.58); --line:rgba(16,19,42,.1);
+    --glass:rgba(255,255,255,.5); --glass2:rgba(255,255,255,.72); --glassHi:rgba(255,255,255,.95);
+    --shadow:0 10px 36px rgba(40,50,120,.14); color-scheme:light; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body{min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:-20vmax;top:-15vmax;background:radial-gradient(circle,#6a5cff,transparent 65%)}
+.bg i:nth-child(2){width:55vmax;height:55vmax;right:-22vmax;top:20vh;background:radial-gradient(circle,#00c2ff,transparent 65%);animation-duration:28s}
+.bg i:nth-child(3){width:50vmax;height:50vmax;left:10vw;bottom:-25vmax;background:radial-gradient(circle,#ff4fa3,transparent 65%);animation-duration:34s;opacity:.4}
+@media (prefers-color-scheme:light){.bg i{opacity:.35}}
+@keyframes drift{to{transform:translate(6vmax,4vmax) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.bg i{animation:none}}
+
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--glassHi),var(--shadow);position:relative}
+.glass.strong{background:var(--glass2)}
+
+#app{position:relative;z-index:1;max-width:640px;margin:0 auto;min-height:100dvh;
+  padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 96px)}
+.top{position:sticky;top:calc(var(--sat) + 8px);z-index:20;display:flex;gap:8px;align-items:center;justify-content:space-between;
+  padding:8px 10px;border-radius:999px;margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;padding:6px 10px;border-radius:999px}
+.chip small{font-weight:600;color:var(--sub)}
+h1{font-size:30px;letter-spacing:-.02em;margin:6px 4px 4px}
+h2{font-size:21px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--sub);font-size:14px}
+.card{padding:18px;margin:14px 0}
+.btn{appearance:none;border:0;border-radius:18px;padding:15px 18px;font-weight:700;font-size:16px;cursor:pointer;width:100%;
+  background:var(--glass2);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--glassHi);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),var(--c,var(--accent));color:#fff;border-color:transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px color-mix(in srgb,var(--c,var(--accent)) 45%,transparent)}
+.btn.ok{--c:var(--ok)} .btn.bad{--c:var(--bad)}
+.btn[disabled]{opacity:.45}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+
+/* tab bar */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 12px);z-index:30;display:flex;gap:4px;padding:6px;border-radius:999px;width:min(92vw,440px)}
+.tabs button{flex:1;border:0;background:transparent;padding:8px 4px;border-radius:999px;font-size:11px;font-weight:600;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.tabs button b{font-size:20px;line-height:1}
+.tabs button.on{background:var(--glass2);color:var(--txt);box-shadow:inset 0 1px 0 var(--glassHi)}
+
+/* today */
+.today{padding:18px}
+.countdown{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.pbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c,var(--accent)),color-mix(in srgb,var(--c,var(--accent)) 60%,#fff));transition:width .4s}
+
+/* path */
+.unit{margin:26px 0 8px}
+.uhead{padding:16px 18px;border-radius:22px;display:flex;gap:12px;align-items:center;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 85%,transparent),color-mix(in srgb,var(--c) 45%,transparent));
+  border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),var(--shadow);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.uhead h2{margin:0;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.uhead .sub{color:rgba(255,255,255,.85)}
+.badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:rgba(0,0,0,.25);color:#fff;white-space:nowrap}
+.badge.hot{background:linear-gradient(90deg,#ff5a3c,#ff9a3c)}
+.iconbtn{border:0;width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.22);color:#fff;font-size:20px;cursor:pointer;flex:none}
+.path{display:flex;flex-direction:column;align-items:center;padding:14px 0 4px;gap:14px}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border:0;background:none;padding:0}
+.node .disc{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:30px;
+  background:var(--glass2);border:1px solid var(--line);box-shadow:inset 0 2px 0 var(--glassHi),inset 0 -6px 0 rgba(0,0,0,.18),var(--shadow);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:transform .15s}
+.node:active .disc{transform:scale(.94)}
+.node.done .disc{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),var(--c);border-color:transparent;color:#fff}
+.node.next .disc{outline:4px solid color-mix(in srgb,var(--c) 70%,transparent);outline-offset:5px;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{outline-offset:9px;outline-color:color-mix(in srgb,var(--c) 25%,transparent)}}
+.node .lbl{font-size:12.5px;font-weight:650;max-width:150px;text-align:center;line-height:1.2}
+.stars{font-size:12px;letter-spacing:1px;color:var(--gold);height:14px}
+.startpop{position:absolute;top:-44px;background:var(--txt);color:var(--bg);font-weight:800;font-size:12px;padding:6px 10px;border-radius:10px;white-space:nowrap;animation:bob 1.4s ease-in-out infinite}
+.startpop:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--txt)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+
+/* player */
+.player{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg)}
+.player>*{position:relative;z-index:1}.player>.bg{position:absolute;z-index:0}
+.player .pfoot,.player .sheet{position:fixed;z-index:55}.player .sheet{z-index:60}
+.ptop{display:flex;align-items:center;gap:12px;padding:calc(var(--sat) + 12px) 16px 10px;max-width:640px;width:100%;margin:0 auto}
+.x{border:0;background:var(--glass2);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;flex:none;box-shadow:inset 0 1px 0 var(--glassHi)}
+.ptop .pbar{flex:1;height:14px}
+.hearts{font-weight:800;color:#ff5a6e;white-space:nowrap}
+.pbody{flex:1;overflow:auto;padding:6px 16px 170px;max-width:640px;width:100%;margin:0 auto;-webkit-overflow-scrolling:touch}
+.qtag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.02em;padding:5px 10px;border-radius:99px;background:var(--glass2);border:1px solid var(--line);margin-bottom:10px}
+.qtag.hot{background:linear-gradient(90deg,#ff5a3c,#ff9a3c);color:#fff;border:0}
+.q{font-size:19px;font-weight:650;line-height:1.38;margin:4px 0 16px;letter-spacing:-.005em}
+.learn h2{font-size:24px}
+.learn .body{font-size:16.5px;line-height:1.55}
+.body p{margin:.6em 0}.body ul,.body ol{padding-left:1.2em;margin:.5em 0}.body li{margin:.3em 0}
+.f{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14.5px;line-height:1.6;padding:12px 14px;border-radius:14px;margin:10px 0;
+  background:color-mix(in srgb,var(--c,var(--accent)) 16%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--accent)) 35%,transparent)}
+.tb{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+.tb td,.tb th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.tb th{color:var(--sub);font-weight:700}
+.opt{display:block;width:100%;text-align:left;padding:15px 16px;margin:10px 0;border-radius:18px;font-size:16px;font-weight:600;cursor:pointer;
+  background:var(--glass);border:1.5px solid var(--line);box-shadow:inset 0 1px 0 var(--glassHi);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.opt.sel{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 18%,transparent)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.tfrow{display:flex;gap:12px}.tfrow .opt{text-align:center;font-size:18px}
+.inp{width:100%;padding:15px 16px;border-radius:16px;font-size:19px;font-weight:700;background:var(--glass2);border:1.5px solid var(--line);outline:none;
+  box-shadow:inset 0 1px 0 var(--glassHi);font-variant-numeric:tabular-nums}
+.inp:focus{border-color:var(--c,var(--accent))}
+.inp.right{border-color:var(--ok)}.inp.wrong{border-color:var(--bad)}
+.part{margin:12px 0}
+.part label{display:block;font-size:14px;font-weight:650;color:var(--sub);margin:0 0 6px 4px}
+.sol{font-size:13.5px;font-weight:700;color:var(--ok);margin:5px 0 0 4px}
+.clsitem{padding:12px;border-radius:16px;margin:10px 0;background:var(--glass);border:1.5px solid var(--line)}
+.clsitem.right{border-color:var(--ok)}.clsitem.wrong{border-color:var(--bad)}
+.clsitem .t{font-weight:650;font-size:15px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--glass2);border-radius:99px;padding:7px 11px;font-size:13px;font-weight:650;cursor:pointer}
+.chips button.sel{background:var(--c,var(--accent));color:#fff;border-color:transparent}
+.chips button.ans{outline:2px solid var(--ok)}
+.jrow{display:grid;grid-template-columns:64px 1fr 30px;gap:6px;margin:10px 0;align-items:center;padding:8px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.jrow select{grid-column:1/-1}
+.jrow select,.jrow input{width:100%;padding:11px 8px;border-radius:12px;background:var(--glass2);border:1.5px solid var(--line);font-size:14px;font-weight:600;min-width:0}
+.jrow input{text-align:right;font-variant-numeric:tabular-nums}
+.drcr{border:1.5px solid var(--line);background:var(--glass2);border-radius:12px;padding:11px 0;font-weight:800;cursor:pointer;font-size:14px}
+.drcr.c{background:color-mix(in srgb,#ff9a3c 25%,transparent)}
+.drcr.d{background:color-mix(in srgb,#4fc3f7 25%,transparent)}
+.rm{border:0;background:none;font-size:18px;color:var(--sub);cursor:pointer}
+.jsol{font-size:14px;margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.jsol div{display:flex;justify-content:space-between;gap:10px}
+.jsol .cr{padding-left:22px}
+.small{font-size:13px}
+.addrow{background:none;border:1.5px dashed var(--line);border-radius:12px;padding:10px;width:100%;font-weight:700;color:var(--sub);cursor:pointer}
+.ordpool,.ordans{display:flex;flex-direction:column;gap:8px;min-height:40px}
+.ordans{padding:10px;border-radius:16px;border:1.5px dashed var(--line);margin-bottom:12px}
+.ordbtn{text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass2);font-weight:650;cursor:pointer}
+.ordbtn .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,var(--accent));color:#fff;font-size:12px;margin-right:8px}
+
+.pfoot{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:12px 16px calc(var(--sab) + 14px)}
+.pfoot .in{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.pfoot .hint{width:auto;flex:none;padding:15px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:18px 18px calc(var(--sab) + 16px);border-radius:28px 28px 0 0;max-height:72dvh;overflow:auto;
+  animation:up .28s cubic-bezier(.2,.9,.3,1.2)}
+.sheet .in{max-width:640px;margin:0 auto}
+.sheet.ok{background:color-mix(in srgb,var(--ok) 22%,var(--glass2))}
+.sheet.bad{background:color-mix(in srgb,var(--bad) 22%,var(--glass2))}
+.sheet h3{margin:0 0 6px;font-size:22px}
+.sheet .body{font-size:15px;line-height:1.5}
+@keyframes up{from{transform:translateY(100%)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.combo{position:fixed;top:calc(var(--sat) + 64px);left:50%;transform:translateX(-50%);z-index:70;font-weight:900;font-size:18px;padding:8px 14px;border-radius:99px;
+  background:linear-gradient(90deg,#ff8a3c,#ffc93c);color:#2a1600;animation:pop 1.2s forwards;pointer-events:none}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+
+/* result */
+.result{text-align:center;padding:30px 18px}
+.big{font-size:64px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat div{text-align:center;padding:14px 6px;border-radius:18px;background:var(--glass2);border:1px solid var(--line)}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--sub);font-weight:650}
+canvas.conf{position:fixed;inset:0;z-index:80;pointer-events:none}
+
+.list .li{display:flex;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.list .li:last-child{border-bottom:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.formula{font-size:14.5px;line-height:1.5;padding:10px 0;border-bottom:1px solid var(--line)}
+.formula:last-child{border-bottom:0}
+details summary{cursor:pointer;list-style:none;font-weight:750;font-size:17px;display:flex;align-items:center;gap:10px}
+details summary::-webkit-details-marker{display:none}
+.check{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:650;font-size:14px}
+.check input{width:22px;height:22px;accent-color:var(--ok)}
+.dayrow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.dayrow:last-child{border-bottom:0}
+.dayrow .d{font-weight:800;min-width:96px}
+.dayrow.now{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:14px;padding:12px 10px;margin:0 -10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:60px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);font-weight:700;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff;border-color:transparent}
+.rv{padding:12px;border-radius:14px;margin:8px 0;border:1px solid var(--line);background:var(--glass)}
+.rv.okk{border-left:4px solid var(--ok)}.rv.badd{border-left:4px solid var(--bad)}
+.timer{font-variant-numeric:tabular-nums;font-weight:800}
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.35)}
+.modal .glass{max-width:420px;width:100%;padding:22px}
+
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<main id="app"></main>
+<nav class="tabs glass strong" id="tabs"></nav>
+<script>
+// IFR Trainer – Inhalte. Fragen auf Englisch (Klausursprache), Erklärungen auf Deutsch.
+// Typen: learn, mc, tf, num, multi, cls, je, order
+const EXAM_DATE = "2026-12-18T09:00:00";
+
+const PLAN = [
+  { day: "Fr 11.12. abends", units: ["u0", "u1"], note: "Soll/Haben auffrischen + Framework. Leichter Einstieg, 60–90 Min." },
+  { day: "Sa 12.12.", units: ["u2", "u3", "u4"], note: "Income Statement, Bilanz, PPE-Anschaffung inkl. Zinsaktivierung." },
+  { day: "So 13.12.", units: ["u5", "u6"], note: "Abschreibung, Impairment, Abgang. Intangibles, Goodwill, Depletion." },
+  { day: "Mo 14.12.", units: ["u7", "u8"], note: "Receivables (Allowance!) und Provisions (Coupons, Premiums, Warranties). Beides ist im Review-Blatt stark vertreten." },
+  { day: "Di 15.12.", units: ["u9", "u10"], note: "Equity und EPS. EPS ist das größte Einzelthema im Review-Blatt: voller Fokus." },
+  { day: "Mi 16.12.", units: ["u11", "u12"], note: "Investments (Fair Value vs. Equity Method) und Long-term Contracts (POC vs. Completed Contract)." },
+  { day: "Do 17.12.", units: ["exam"], note: "Probeklausur, Fehlerkiste leeren, Formelblatt einmal komplett von Hand schreiben." }
+];
+
+const UNITS = [
+// ───────────────────────── U0 ─────────────────────────
+{ id: "u0", title: "Accounting Crashkurs", sub: "Soll & Haben, Buchungssätze, Kontra-Konten", prio: "base", color: "#5E9BFF",
+  formulas: [
+    "Assets = Liabilities + Equity",
+    "Debit (Dr) erhöht: Assets, Expenses, Dividends/Treasury Shares",
+    "Credit (Cr) erhöht: Liabilities, Equity, Revenues/Gains",
+    "Kontra-Konten: Accumulated Depreciation, Allowance for Doubtful Accounts (Cr) · Treasury Shares (Dr)"
+  ],
+  lessons: [
+  { title: "Bilanzgleichung & Soll/Haben", items: [
+    { t: "learn", title: "Die eine Gleichung", body: "<div class=f>Assets = Liabilities + Equity</div><p>Jede Buchung hält diese Gleichung im Gleichgewicht. Jede Buchung hat mindestens eine <b>Debit</b>- (Soll) und eine <b>Credit</b>-Seite (Haben), Summe Dr = Summe Cr.</p>" },
+    { t: "learn", title: "Die DEALER-Regel", body: "<p><b>D</b>ividends, <b>E</b>xpenses, <b>A</b>ssets → steigen im <b>Debit</b>.</p><p><b>L</b>iabilities, <b>E</b>quity, <b>R</b>evenues → steigen im <b>Credit</b>.</p><p>Gegenteilige Seite = Abnahme. Beispiel: Cash geht raus → <b>Cr Cash</b>.</p>" },
+    { t: "mc", q: "A company pays €500 cash for rent. Which side is Cash on?", o: ["Debit", "Credit"], a: 1, x: "Cash ist ein Asset und nimmt ab → Credit. Gegenbuchung: Dr Rent Expense 500." },
+    { t: "mc", q: "Revenue increases on the …", o: ["Debit side", "Credit side"], a: 1, x: "Revenue erhöht Equity → Credit (DEALER: R steht bei Credit)." },
+    { t: "cls", q: "Normal balance of each account?", cats: ["Debit", "Credit"], items: [["Cash", 0], ["Accounts Payable", 1], ["Salaries Expense", 0], ["Sales Revenue", 1], ["Share Capital", 1], ["Equipment", 0], ["Retained Earnings", 1], ["Dividends declared", 0]], x: "DEALER: Dividends, Expenses, Assets → Debit. Liabilities, Equity, Revenues → Credit." },
+    { t: "tf", q: "Every journal entry must have total debits equal to total credits.", a: true, x: "Doppelte Buchführung: Dr-Summe = Cr-Summe, immer." }
+  ]},
+  { title: "Buchungssätze bauen", items: [
+    { t: "learn", title: "So baust du einen Buchungssatz", body: "<ol><li>Welche Konten sind betroffen?</li><li>Welche Art (Asset, Liability, Equity, Revenue, Expense)?</li><li>Steigt oder fällt es? → Seite nach DEALER.</li></ol><p>Format: <b>Dr</b> Konto Betrag / <b>Cr</b> Konto Betrag.</p>" },
+    { t: "je", q: "Company buys equipment for $10,000 cash.", accts: ["Equipment", "Cash", "Accounts Payable", "Depreciation Expense"], rows: [["Equipment", "D", 10000], ["Cash", "C", 10000]], x: "Asset Equipment steigt (Dr), Asset Cash fällt (Cr)." },
+    { t: "je", q: "Company sells goods on account for $4,000 (ignore COGS).", accts: ["Accounts Receivable", "Sales Revenue", "Cash", "Inventory"], rows: [["Accounts Receivable", "D", 4000], ["Sales Revenue", "C", 4000]], x: "Forderung steigt (Dr AR), Umsatz steigt (Cr Sales Revenue)." },
+    { t: "je", q: "Company borrows $50,000 from a bank, signing a note.", accts: ["Cash", "Notes Payable", "Interest Expense", "Notes Receivable"], rows: [["Cash", "D", 50000], ["Notes Payable", "C", 50000]], x: "Cash steigt (Dr), Verbindlichkeit Notes Payable steigt (Cr)." },
+    { t: "je", q: "Shares with $1 par are issued: 1,000 shares for $8 each, cash.", accts: ["Cash", "Share Capital—Ordinary", "Share Premium—Ordinary", "Retained Earnings"], rows: [["Cash", "D", 8000], ["Share Capital—Ordinary", "C", 1000], ["Share Premium—Ordinary", "C", 7000]], x: "Nennwert (Par) → Share Capital 1,000; Rest über Par → Share Premium 7,000." }
+  ]},
+  { title: "Kontra-Konten & Abgrenzung", items: [
+    { t: "learn", title: "Kontra-Konten", body: "<p>Ein Kontra-Konto mindert ein anderes Konto, ohne es direkt zu ändern:</p><ul><li><b>Accumulated Depreciation</b> (Cr) mindert PPE → Book value = Cost − Acc. Dep.</li><li><b>Allowance for Doubtful Accounts</b> (Cr) mindert AR → Net realizable value.</li><li><b>Treasury Shares</b> (Dr) mindert Equity.</li><li><b>Discount on Notes/Bonds Payable</b> (Dr) mindert die Verbindlichkeit.</li></ul>" },
+    { t: "learn", title: "Accrual Basis", body: "<p>Erträge und Aufwendungen werden in der Periode erfasst, <b>in der sie entstehen</b>, nicht wenn Geld fließt. Deshalb gibt es Rückstellungen (Warranty Liability), Allowance, Unearned Revenue usw.</p>" },
+    { t: "mc", q: "Equipment cost $60,000, accumulated depreciation $49,000. Book value?", o: ["$60,000", "$49,000", "$11,000", "$109,000"], a: 2, x: "Book value = Cost − Accumulated Depreciation = 60,000 − 49,000 = 11,000." },
+    { t: "mc", q: "Customers pay $3,000 in advance for a service delivered next month. Credit side?", o: ["Service Revenue", "Unearned Revenue", "Accounts Receivable", "Cash"], a: 1, x: "Noch nicht geleistet → Liability Unearned Revenue (Cr). Dr Cash 3,000." },
+    { t: "je", q: "Year-end: record depreciation of $4,800 on a truck.", accts: ["Depreciation Expense", "Accumulated Depreciation", "Equipment", "Cash"], rows: [["Depreciation Expense", "D", 4800], ["Accumulated Depreciation", "C", 4800]], x: "Aufwand Dr; das Kontra-Konto Accumulated Depreciation wächst im Credit. Equipment selbst bleibt unverändert." }
+  ]}
+]},
+// ───────────────────────── U1 ─────────────────────────
+{ id: "u1", title: "Conceptual Framework", sub: "Objective, Qualities, Elements, Assumptions", prio: "low", color: "#8E7CFF",
+  formulas: [
+    "Level 1 Objective (why) · Level 2 Qualities + Elements (bridge) · Level 3 Assumptions, Principles, Cost constraint (how)",
+    "Fundamental: Relevance (predictive, confirmatory, materiality) + Faithful representation (complete, neutral, free from error)",
+    "Enhancing: Comparability, Verifiability, Timeliness, Understandability",
+    "Assumptions: Economic entity, Going concern, Monetary unit, Periodicity, Accrual",
+    "Fair value hierarchy: Level 1 quoted identical → Level 2 observable → Level 3 own assumptions"
+  ],
+  lessons: [
+  { title: "Objective & Qualitative Characteristics", items: [
+    { t: "learn", title: "Drei Ebenen", body: "<ul><li><b>Level 1 – Objective (Why):</b> entscheidungsnützliche Infos für Investoren, Kreditgeber (capital providers).</li><li><b>Level 2 – Bridge:</b> Qualitative characteristics + 5 Elements.</li><li><b>Level 3 – How:</b> Assumptions, Principles, Cost constraint.</li></ul>" },
+    { t: "learn", title: "Hierarchie der Qualitäten", body: "<p><b>Fundamental</b></p><ul><li><b>Relevance:</b> predictive value, confirmatory value, materiality</li><li><b>Faithful representation:</b> completeness, neutrality, free from error</li></ul><p><b>Enhancing:</b> Comparability, Verifiability, Timeliness, Understandability.</p><p><b>Constraint:</b> Cost (Nutzen > Kosten).</p>" },
+    { t: "mc", q: "Which is an ingredient of RELEVANCE?", o: ["Neutrality", "Materiality", "Verifiability", "Completeness"], a: 1, x: "Relevance = predictive value, confirmatory value, materiality. Neutrality und Completeness gehören zu Faithful Representation; Verifiability ist enhancing." },
+    { t: "mc", q: "Independent measurers using the same methods obtain similar results. This is …", o: ["Comparability", "Verifiability", "Neutrality", "Timeliness"], a: 1, x: "Definition von Verifiability." },
+    { t: "mc", q: "Information is ___ if omitting or misstating it could influence users' decisions.", o: ["neutral", "timely", "material", "comparable"], a: 2, x: "Materiality: Weglassen/Fehldarstellung könnte Entscheidungen beeinflussen." },
+    { t: "cls", q: "Fundamental or enhancing quality (or ingredient of which)?", cats: ["Relevance", "Faithful repr.", "Enhancing"], items: [["Predictive value", 0], ["Neutrality", 1], ["Timeliness", 2], ["Free from error", 1], ["Confirmatory value", 0], ["Understandability", 2], ["Completeness", 1], ["Comparability", 2]], x: "Relevance: predictive, confirmatory, materiality. Faithful: complete, neutral, free from error. Enhancing: comparability, verifiability, timeliness, understandability." },
+    { t: "tf", q: "The primary users of financial reports are capital providers (investors and creditors).", a: true, x: "Basic objective: Infos für present and potential equity investors, lenders and other creditors." }
+  ]},
+  { title: "Elements, Assumptions & Principles", items: [
+    { t: "learn", title: "5 Elements", body: "<ul><li><b>Asset:</b> resource controlled, result of past events, future economic benefits expected.</li><li><b>Liability:</b> present obligation from past events, outflow expected.</li><li><b>Equity:</b> residual interest = Assets − Liabilities.</li><li><b>Income:</b> increases in economic benefits → equity ↑ (nicht durch Einlagen).</li><li><b>Expenses:</b> decreases → equity ↓ (nicht durch Ausschüttungen).</li></ul>" },
+    { t: "learn", title: "Assumptions & Principles", body: "<p><b>Assumptions:</b> Economic entity (Firma ≠ Eigentümer), Going concern, Monetary unit, Periodicity, Accrual basis.</p><p><b>Principles:</b> Measurement (historical cost vs. fair value), Revenue recognition (wenn performance obligation erfüllt), Expense recognition (matching für product costs, period costs sofort), Full disclosure.</p><p><b>Fair value hierarchy:</b> Level 1 (quoted, identical, active) → Level 2 (other observable) → Level 3 (unobservable, most subjective).</p>" },
+    { t: "mc", q: "The owner's private car is not shown in the company's books. Which assumption?", o: ["Going concern", "Economic entity", "Monetary unit", "Periodicity"], a: 1, x: "Economic entity: Firmenaktivität getrennt von Eigentümern." },
+    { t: "mc", q: "Why is PPE depreciated instead of shown at liquidation value?", o: ["Monetary unit", "Going concern", "Periodicity", "Full disclosure"], a: 1, x: "Going concern: Unternehmen läuft weiter, also Kosten über Nutzungsdauer verteilen." },
+    { t: "mc", q: "Fair value from the company's own assumptions (no market data) is …", o: ["Level 1", "Level 2", "Level 3"], a: 2, x: "Level 3 = unobservable inputs, am subjektivsten." },
+    { t: "mc", q: "Salaries of administrative staff are recognized …", o: ["when the related products are sold (matching)", "as incurred (period cost)", "at year end only", "when paid in cash"], a: 1, x: "Period costs haben keinen direkten Bezug zum Umsatz → expense as incurred." },
+    { t: "mc", q: "Revenue is recognized when …", o: ["cash is received", "the contract is signed", "the performance obligation is satisfied", "the invoice is sent"], a: 2, x: "Revenue recognition principle: Erfüllung der performance obligation." },
+    { t: "mc", q: "Equity is defined as …", o: ["assets plus liabilities", "residual interest in assets after deducting liabilities", "share capital only", "current assets − current liabilities"], a: 1, x: "Equity = residual interest = Assets − Liabilities." }
+  ]}
+]},
+// ───────────────────────── U2 ─────────────────────────
+{ id: "u2", title: "Income Statement", sub: "Struktur, Net Sales, Selling vs. G&A, COGS", prio: "med", color: "#34C7A0",
+  formulas: [
+    "Net sales = Gross sales − Returns & allowances − Sales discounts (Freight-out ist Selling Expense!)",
+    "COGS = Beginning inventory + Net purchases − Ending inventory",
+    "Sales − COGS = Gross profit − Selling − Admin ± Other = Income from operations − Financing costs = Income before tax − Tax = Net income",
+    "Single-step: kein Gross Profit ausgewiesen",
+    "Discontinued operations: separat, net of tax, nach continuing operations",
+    "Comprehensive income = Net income + OCI"
+  ],
+  lessons: [
+  { title: "Aufbau der GuV", items: [
+    { t: "learn", title: "Multiple-step Struktur", body: "<div class=f>Sales<br>− COGS<br>= Gross Profit<br>− Selling expenses<br>− Administrative expenses<br>± Other income/expense<br>= Income from operations<br>− Financing costs<br>= Income before income tax<br>− Income tax<br>= Income from continuing ops<br>± Discontinued ops (net of tax)<br>= Net income</div><p><b>Single-step:</b> alle Erträge minus alle Aufwendungen, <b>kein Gross Profit</b>.</p>" },
+    { t: "order", q: "Put the multiple-step income statement subtotals in order.", items: ["Gross profit", "Income from operations", "Income before income tax", "Income from continuing operations", "Net income"], x: "Gross profit → Operating → vor Steuern → continuing → Net income." },
+    { t: "mc", q: "Where does freight-out appear?", o: ["Reduces net sales", "Cost of goods sold", "Selling expenses", "Other expenses"], a: 2, x: "Freight-out = Versand an Kunden → Selling expense. Freight-in gehört zu Inventory/COGS." },
+    { t: "mc", q: "Where is interest expense shown?", o: ["Selling expenses", "Administrative expenses", "Financing costs", "COGS"], a: 2, x: "Zinsaufwand = Financing costs, unter Income from operations." },
+    { t: "learn", title: "Weitere Bausteine", body: "<ul><li><b>Discontinued operations:</b> major line of business/geographical area, disposed oder held-for-sale → separat, <b>net of tax</b>.</li><li><b>Non-controlling interest:</b> Teil des Gewinns, der Minderheiten gehört.</li><li><b>Comprehensive income:</b> alle Equity-Änderungen außer Einlagen/Ausschüttungen = Net income + OCI (z. B. unrealized gains on non-trading equity, FX translation).</li><li><b>Expenses by nature</b> (Material, Personal, Abschreibung) vs. <b>by function</b> (COGS, Selling, Admin).</li></ul>" },
+    { t: "mc", q: "Unrealized holding gains on NON-trading equity securities go to …", o: ["Net income", "Other comprehensive income", "Retained earnings directly", "Revenue"], a: 1, x: "Non-trading → OCI. Trading → net income." },
+    { t: "mc", q: "Discontinued operations are reported …", o: ["within operating expenses", "before income tax, gross", "separately after continuing operations, net of tax", "only in the notes"], a: 2, x: "Separate Kategorie, nach continuing operations, net of tax." }
+  ]},
+  { title: "Übungsblatt 1: Rechnen", items: [
+    { t: "multi", ex: "1.1", q: "Garret Wolfe: COGS $60,000; Dividend revenue $2,500; Income tax $6,000; Operating expenses $23,000; Sales $100,000. Gross profit in …", parts: [{ l: "single-step statement", a: 0 }, { l: "multiple-step statement", a: 40000 }], x: "Single-step weist keinen Gross Profit aus → 0. Multiple-step: 100,000 − 60,000 = 40,000." },
+    { t: "num", ex: "1.2", q: "Otto: Gross billings $15,720,000; returns & allowances $370,000; sales discounts $175,000; freight-out $140,000. Net sales?", a: 15175000, x: "15,720,000 − 370,000 − 175,000 = 15,175,000. Freight-out ist Selling expense, nicht Abzug vom Umsatz." },
+    { t: "multi", ex: "1.3", q: "Revenue €120,000; COGS €70,000; Selling €10,000; Admin €8,000; Other income €2,000; Financing costs €3,000; Tax €6,000.", parts: [{ l: "Gross profit", a: 50000 }, { l: "Income from operations", a: 34000 }, { l: "Income before tax", a: 31000 }, { l: "Net income", a: 25000 }], x: "GP 120−70 = 50. Operating 50−10−8+2 = 34. Vor Steuern 34−3 = 31. Net 31−6 = 25 (Tsd. €)." },
+    { t: "mc", ex: "1.4a", q: "Meyer: Accounting/legal 140k; Advertising 120k; Freight-out 75k; Interest 60k; Loss on sale of LT investments 30k; Officers' salaries 180k; Rent 180k (½ sales dept.); Sales salaries 110k. SELLING expenses?", o: ["$230,000", "$305,000", "$320,000", "$395,000"], a: 3, x: "Advertising 120 + Freight-out 75 + ½ Rent 90 + Sales salaries 110 = 395k." },
+    { t: "mc", ex: "1.4b", q: "Meyer (same data): GENERAL & ADMINISTRATIVE expenses?", o: ["$410,000", "$440,000", "$470,000", "$500,000"], a: 0, x: "Accounting/legal 140 + Officers 180 + ½ Rent 90 = 410k. Interest = Financing, Loss = Other expense." },
+    { t: "multi", ex: "1.5", q: "Fill the blanks. A: BI 52,600; Purch 175,300; EI 52,200; GP 85,300; IBT 6,000. B: Sales 343,400; Purch 255,600; EI 108,000; GP 98,000; OpEx 50,000. C: Sales 540,000; BI 90,000; EI 63,000; COGS 407,000; OpEx 48,000.", parts: [{ l: "(a) Sales A", a: 261000 }, { l: "(b) COGS A", a: 175700 }, { l: "(c) OpEx A", a: 79300 }, { l: "(d) Beg. inventory B", a: 97800 }, { l: "(e) COGS B", a: 245400 }, { l: "(f) IBT B", a: 48000 }, { l: "(g) Net purchases C", a: 380000 }, { l: "(h) Gross profit C", a: 133000 }, { l: "(i) IBT C", a: 85000 }], x: "A: COGS = 52,600+175,300−52,200 = 175,700; Sales = 175,700+85,300 = 261,000; OpEx = 85,300−6,000 = 79,300.<br>B: COGS = 343,400−98,000 = 245,400; BI = 245,400+108,000−255,600 = 97,800; IBT = 98,000−50,000 = 48,000.<br>C: Purchases = 407,000+63,000−90,000 = 380,000; GP = 540,000−407,000 = 133,000; IBT = 133,000−48,000 = 85,000." }
+  ]}
+]},
+// ───────────────────────── U3 ─────────────────────────
+{ id: "u3", title: "Statement of Financial Position", sub: "Klassifizierung, Current vs. Non-current, Cash Flow", prio: "low", color: "#2FB7E6",
+  formulas: [
+    "Current = Umwandlung in Cash innerhalb 1 Jahr ODER operating cycle, je nachdem was LÄNGER ist",
+    "Net assets = Total assets − Total liabilities",
+    "Ending cash = Beginning + CFO − Investing outflow + Financing inflow",
+    "CFO (indirekt) = Net income + Depreciation − Increase in AR (+ Decrease in AR)"
+  ],
+  lessons: [
+  { title: "Bilanz verstehen", items: [
+    { t: "learn", title: "Nutzen & Grenzen", body: "<p><b>Nutzen:</b> rates of return, capital structure, Liquidity, Solvency, Financial flexibility.</p><p><b>Grenzen:</b> meist historical cost, Schätzungen/Judgments, viele werthaltige Dinge fehlen (z. B. selbst geschaffene Marke, Mitarbeiter).</p><p><b>Nicht</b> für: Profitability (das ist die GuV) oder Cash aus operations (das ist die Kapitalflussrechnung).</p>" },
+    { t: "learn", title: "Klassifizierung", body: "<p><b>Current assets:</b> Cash, Cash equivalents (≤ 3 Monate), Receivables, Inventories (RM, WIP, FG), Prepaid expenses.</p><p><b>Non-current:</b> PPE, Intangibles, Long-term investments, Other assets (z. B. held for sale, special funds).</p><p><b>Current liabilities:</b> AP, Salaries payable, Unearned revenue, current portion LT debt, short-term provisions, Bank overdraft.</p><p><b>Equity:</b> Share capital, Share premium, Retained earnings, AOCI, Treasury shares (−), NCI.</p>" },
+    { t: "mc", ex: "2.1-1", q: "Which is a limitation of the balance sheet?", o: ["Many items of financial value are omitted", "Judgments and estimates are used", "Current fair value is not reported", "All of these"], a: 3, x: "Alle drei sind Grenzen der Bilanz." },
+    { t: "mc", ex: "2.1-2", q: "The balance sheet is useful for analyzing all of the following EXCEPT", o: ["liquidity", "solvency", "profitability", "financial flexibility"], a: 2, x: "Profitability analysiert man mit der GuV." },
+    { t: "mc", ex: "2.1-3", q: "The balance sheet provides a basis for all EXCEPT", o: ["computing rates of return", "evaluating capital structure", "determining the increase in cash due to operations", "assessing liquidity and financial flexibility"], a: 2, x: "Cash aus operations zeigt die Statement of Cash Flows." },
+    { t: "mc", ex: "2.1-4", q: "Net assets of a business equal", o: ["current assets − current liabilities", "total assets + total liabilities", "total assets − total stockholders' equity", "none of these"], a: 3, x: "Net assets = Total assets − Total liabilities. Keine Option passt → none of these." },
+    { t: "mc", ex: "2.1-5", q: "Basis for classifying assets as current: conversion to cash within", o: ["accounting cycle or 1 year, shorter", "operating cycle or 1 year, longer", "accounting cycle or 1 year, longer", "operating cycle or 1 year, shorter"], a: 1, x: "Operating cycle oder ein Jahr, je nachdem was länger ist." },
+    { t: "mc", ex: "2.1-6", q: "Current assets should include", o: ["machinery", "patents", "goodwill", "inventory"], a: 3, x: "Nur Inventory ist current." }
+  ]},
+  { title: "Cash Flow & Klassifizierung", items: [
+    { t: "mc", ex: "2.1-7", q: "Gordman: CFO +200,000; investing −110,000; financing +140,000; beginning cash 70,000. Ending cash?", o: ["$230,000", "$300,000", "$450,000", "$520,000"], a: 1, x: "70 + 200 − 110 + 140 = 300k." },
+    { t: "mc", ex: "2.1-8", q: "Rusch: Net income 500,000; depreciation 140,000; increase in AR 60,000. CFO?", o: ["$300,000", "$420,000", "$580,000", "$700,000"], a: 2, x: "500 + 140 (non-cash) − 60 (AR gestiegen, Cash noch nicht da) = 580k." },
+    { t: "mc", ex: "2.1-9", q: "Porter: Net income 250,000; depreciation 70,000; increase in AR 30,000. CFO?", o: ["$150,000", "$210,000", "$290,000", "$350,000"], a: 2, x: "250 + 70 − 30 = 290k." },
+    { t: "cls", ex: "2.2", q: "Pyle Company – classify each item.", cats: ["Current assets", "Intangible", "Other assets", "Current liab.", "LT liab.", "Not reported"], items: [["Employees' payroll deductions", 3], ["Probable amount to be paid when lawsuit is lost next year", 3], ["Rent revenue collected in advance", 3], ["Equipment retired from use and held for sale", 2], ["Patents", 1], ["Payroll cash fund", 0], ["Goods held on consignment (from others)", 5], ["Accrued revenue on temporary investments", 0], ["Advances to salespersons", 0], ["Bonds payable due in two years", 4], ["Bank overdraft", 3], ["Salaries to be paid next year (per budget)", 5], ["Work in process", 0]], x: "Payroll deductions, Lawsuit-Rückstellung, Unearned rent, Overdraft → current liabilities. Held-for-sale Equipment → Other assets. Konsignationsware gehört dem Konsignanten → nicht bei uns. Budgetierte künftige Gehälter sind noch keine Verpflichtung → nicht bilanziert. WIP = Inventory → current." }
+  ]}
+]},
+// ───────────────────────── U4 ─────────────────────────
+{ id: "u4", title: "PPE: Anschaffung", sub: "Land, Building, Equipment, Zinsaktivierung", prio: "med", color: "#F2A93B",
+  formulas: [
+    "Historical cost = alles, um das Asset an Ort und in nutzbaren Zustand zu bringen",
+    "Land: Kaufpreis, Notar/Title, Makler, übernommene Steuern, Abriss (netto nach Schrottverkauf), Planierung, dauerhafte Bepflanzung, städtische Erschließung",
+    "Land improvements (abschreibbar): Zäune, Parkplätze, Einfahrten",
+    "Building: Architekt, Aushub, Baukosten, Versicherung während Bau, Bauzinsen",
+    "Equipment: Preis − Rabatte + nicht erstattbare Steuern + Fracht + Installation + Test. NICHT: Reparatur von Schäden, Lizenz, laufende Versicherung",
+    "Avoidable interest = WAAE bis Höhe Spezialkredit × Spezialzins + Rest × gewichteter Durchschnittszins",
+    "Aktiviert wird das NIEDRIGERE von Avoidable interest und Actual interest"
+  ],
+  lessons: [
+  { title: "Anschaffungskosten", items: [
+    { t: "learn", title: "Was gehört wohin?", body: "<p><b>Land:</b> cash price, closing costs (title, attorney), broker commission, übernommene Grundsteuer-Rückstände, Abriss alter Gebäude minus Schrotterlös, Planierung/Auffüllung, dauerhafte Bäume.</p><p><b>Land improvements</b> (begrenzte Nutzungsdauer, abschreiben): Zäune, Parkplätze, Einfahrten.</p><p><b>Building:</b> Architekt, Genehmigungen, Aushub, Bauunternehmer, Versicherung während der Bauzeit, Bauzinsen.</p><p><b>Equipment:</b> Preis abzüglich Rabatte, nicht erstattbare Steuern, Fracht, Transportversicherung, Montage, Test.</p>" },
+    { t: "learn", title: "Beispiel Truck (Folie)", body: "<p>Cash price 210,000 + sales tax 6,600 + painting/lettering 5,000 = <b>221,600 Equipment</b>.</p><p>Motor vehicle license 800 → <b>License expense</b>. Dreijährige Versicherung 16,000 → <b>Prepaid insurance</b>.</p>" },
+    { t: "num", ex: "3.2", q: "Taylor buys a van: list $30,000; 15% dealer reduction; 2% cash discount on net price if paid in 30 days (taken); sales tax $400; special horn $300. Recorded cost?", a: 25690, x: "30,000 × 85% = 25,500; × 98% = 24,990; + 400 + 300 = 25,690. Rabatte mindern, Steuer und Zusatzausstattung erhöhen." },
+    { t: "num", ex: "3.3", q: "Tyson Chandler: equipment $10,000; sales tax $500; freight $200; repairs for installation damage $350; installation $225. Cost of equipment?", a: 10925, x: "10,000 + 500 + 200 + 225 = 10,925. Reparatur eines Schadens ist kein notwendiger Kostenbestandteil → Aufwand." },
+    { t: "num", ex: "3.5", q: "Limon: down payment $3,000 + 4 × $2,500 installments; cash equivalent price $12,000; installation $500. Amount to capitalize?", a: 12500, x: "Bewertung zum Barpreis-Äquivalent (12,000), nicht Summe der Raten (13,000) – Differenz ist Zins. + Installation 500 = 12,500." },
+    { t: "multi", ex: "3.4", q: "Seiler: land $600,000; tear down buildings $60,000; salvage sold $5,400; legal fees (title) $3,480; architect $31,200; title insurance $2,400; liability insurance during construction $2,600; excavation $10,440; contractor $2,200,000; city assessment for pavement $6,400; interest during construction $170,000.", parts: [{ l: "Cost of land", a: 666880 }, { l: "Cost of building", a: 2414240 }], x: "Land: 600,000 + 60,000 − 5,400 + 3,480 + 2,400 + 6,400 = 666,880.<br>Building: 31,200 + 2,600 + 10,440 + 2,200,000 + 170,000 = 2,414,240." },
+    { t: "cls", ex: "3.1", q: "Classify each expenditure/receipt.", cats: ["Land", "Land improv.", "Building", "Other/Liability"], items: [["Money borrowed to pay contractor (note signed)", 3], ["Payment for construction from note proceeds", 2], ["Cost of land fill and clearing", 0], ["Delinquent real estate taxes assumed by purchaser", 0], ["Premium on 6-month insurance during construction", 2], ["Refund of 1-month insurance premium (finished early)", 2], ["Architect's fee on building", 2], ["Real estate purchased as plant site (land + old building to be razed)", 0], ["Commission paid to real estate agency", 0], ["Cost of razing and removing old building", 0], ["Installation of fences", 1], ["Proceeds from salvage of demolished building", 0], ["Interest during construction on construction loan", 2], ["Parking lots and driveways", 1], ["Trees and shrubbery (permanent)", 0], ["Excavation for new building", 2]], x: "Die Kreditaufnahme selbst ist eine Liability (Notes payable), kein Asset-Kostenbestandteil. Altes Gebäude wird abgerissen → gesamter Kaufpreis Land; Schrotterlös mindert Land, Versicherungserstattung mindert Building." }
+  ]},
+  { title: "Zinsaktivierung (Interest capitalization)", items: [
+    { t: "learn", title: "Die Logik", body: "<p>IFRS: <b>tatsächliche Bauzinsen</b> für <b>qualifying assets</b> (brauchen substanzielle Zeit bis zur Nutzung) werden aktiviert.</p><p>Zeitraum: Ausgaben laufen + Aktivitäten laufen + Zinsen fallen an → bis Asset fertig.</p><div class=f>Capitalize the LOWER of<br>Actual interest ↔ Avoidable interest</div>" },
+    { t: "learn", title: "WAAE in 3 Schritten", body: "<ol><li><b>WAAE</b>: jede Zahlung × Monate bis Jahresende (bzw. Fertigstellung) / 12.</li><li><b>Avoidable interest:</b> WAAE bis Höhe des Spezialkredits × Spezialzins; Rest × gewichteter Zins der übrigen Schulden.</li><li><b>Actual interest:</b> alle Zinsen des Jahres (zeitanteilig!). Kleinerer Wert wird aktiviert.</li></ol><p>Folie: 240k×10/12 + 480k×6/12 + 360k×2/12 = 500k WAAE.</p>" },
+    { t: "num", q: "Payments: $240,000 on Mar 1, $480,000 on Jul 1, $360,000 on Nov 1. WAAE at Dec 31?", a: 500000, x: "240,000×10/12 = 200,000; 480,000×6/12 = 240,000; 360,000×2/12 = 60,000 → 500,000." },
+    { t: "num", q: "Other debt: 12% note $600,000; 9% bonds $2,000,000; 7.5% bonds $5,000,000. Weighted-average rate (in %)?", a: 8.25, tol: 0.01, unit: "%", x: "Zinsen 72,000 + 180,000 + 375,000 = 627,000 / 7,600,000 = 8.25%." },
+    { t: "multi", ex: "3.6", q: "Maley: payments Jun 1 $3,600,000; Aug 31 $5,400,000; Dec 31 $4,500,000 (completed Dec 31). Specific: $3,200,000 9% bonds issued May 31. Other debt: $750,000 12% note (all year). Shares issued Oct 1 (no interest).", parts: [{ l: "Weighted-average accumulated expenditures", a: 3900000 }, { l: "Avoidable interest", a: 372000 }, { l: "Actual interest 2025", a: 258000 }, { l: "Interest to capitalize", a: 258000 }], x: "WAAE: 3.6M×7/12 = 2.1M; 5.4M×4/12 = 1.8M; 4.5M×0 = 0 → 3.9M.<br>Avoidable: 3.2M×9% = 288,000 + (3.9M−3.2M)=0.7M×12% = 84,000 → 372,000.<br>Actual: Bonds 3.2M×9%×7/12 = 168,000 + Note 750k×12% = 90,000 → 258,000.<br>Lower of both → 258,000. Aktien kosten keine Zinsen." }
+  ]},
+  { title: "Spätere Ausgaben & Fehleranalyse", items: [
+    { t: "learn", title: "Capital vs. Revenue expenditure", body: "<p><b>Ordinary repairs</b> (Erhalt) → Expense.</p><p><b>Additions, Improvements, Replacements</b> (Kapazität, Effizienz oder Nutzungsdauer ↑) → aktivieren (capital expenditure). Bei Verlängerung der Nutzungsdauer alternativ: Dr Accumulated Depreciation.</p><p><b>Rearrangement/Relocation</b> → i. d. R. Expense. <b>Training</b> → Expense.</p>" },
+    { t: "mc", ex: "3.7-1", q: "Gorman: installation cost of a new computer system (2024) was not recorded in 2024 but expensed in 2025. Effect on 2024 NBV / 2024 NI / 2025 NBV / 2025 NI?", o: ["U / O / U / U", "U / U / U / O", "NE / NE / U / U", "O / O / U / U"], a: 0, x: "2024: Asset fehlt (U), Abschreibung fehlt → NI zu hoch (O). 2025: Asset fehlt weiter (U), voller Aufwand → NI zu niedrig (U)." },
+    { t: "mc", ex: "3.7-2", q: "Training costs of $15,000 (2025) were capitalized and written off over the system's life.", o: ["NE / NE / O / O", "NE / NE / U / U", "O / O / O / O", "NE / NE / O / U"], a: 0, x: "2024 unberührt. 2025: Asset zu hoch (O), Aufwand zu niedrig → NI zu hoch (O)." },
+    { t: "mc", ex: "3.7-3", q: "A major overhaul in 2024 extending life by 5 years was charged to accumulated depreciation.", o: ["NE in all four", "U / U / U / O", "O / O / O / U", "U / O / U / U"], a: 0, x: "Das ist eine korrekte Methode bei Verlängerung der Nutzungsdauer → kein Fehler." },
+    { t: "mc", ex: "3.7-4", q: "Interest qualifying for capitalization in 2024 was charged to interest expense in 2024.", o: ["U / U / U / O", "U / O / U / U", "O / O / O / U", "NE / U / NE / NE"], a: 0, x: "2024: Asset zu niedrig (U), Aufwand zu hoch → NI U. 2025: Asset weiter U, aber Abschreibung zu niedrig → NI O." },
+    { t: "mc", ex: "3.7-5", q: "Title search fee of $2,000 for land (parking lot) was expensed in 2024.", o: ["U / U / U / NE", "U / U / U / O", "NE / U / NE / NE", "U / O / U / U"], a: 0, x: "Land wird nicht abgeschrieben → 2025 kein NI-Effekt, Land bleibt U." },
+    { t: "mc", ex: "3.7-6", q: "Cost of moving facilities to suburbs (2024) was capitalized and written off over 10 years.", o: ["O / O / O / U", "O / O / O / O", "U / U / U / O", "NE / O / NE / U"], a: 0, x: "Hätte sofort Aufwand sein müssen. 2024: Asset O, NI O. 2025: Asset O, zusätzliche Abschreibung → NI U." }
+  ]}
+]},
+// ───────────────────────── U5 ─────────────────────────
+{ id: "u5", title: "Depreciation, Impairment, Disposal", sub: "Methoden, Revision, Impairment-Test, Abgang", prio: "med", color: "#FF8A5B",
+  formulas: [
+    "Straight-line = (Cost − Residual) / Useful life",
+    "Units-of-activity = (Cost − Residual) / Total units × Units used",
+    "Double-declining = Book value (Anfang) × 2/n (Residual ignorieren, aber nicht darunter abschreiben)",
+    "Revision = prospektiv: (Book value − neuer Residual) / Restnutzungsdauer",
+    "IFRS Impairment: Carrying amount > Recoverable amount (= higher of FV less costs to sell, Value in use) → Loss",
+    "Reversal erlaubt bis max. Carrying amount ohne Impairment",
+    "Disposal: Proceeds − Book value = Gain/Loss"
+  ],
+  lessons: [
+  { title: "Abschreibungsmethoden", items: [
+    { t: "learn", title: "Drei Methoden (Folie: Truck 26,000, Rest 2,000, 5 J., 200,000 Meilen)", body: "<p><b>Straight-line:</b> (26,000−2,000)/5 = 4,800 p.a.</p><p><b>Units-of-activity:</b> 24,000/200,000 = 0.12 je Meile.</p><p><b>Double-declining:</b> Rate 2×20% = 40% auf den <b>Buchwert</b>: 26,000×40% = 10,400; dann 15,600×40% = 6,240 … Restwert wird in der Rate ignoriert, aber nie unterschritten.</p><p><b>Teiljahr:</b> zeitanteilig, z. B. Kauf 1. April → 9/12.</p><p><b>Component depreciation (IFRS):</b> wesentliche Teile (Triebwerke, Rumpf) separat abschreiben.</p>" },
+    { t: "num", q: "Cost $26,000, residual $2,000, 5 years, purchased April 1. Straight-line depreciation in year 1?", a: 3600, x: "24,000/5 = 4,800 × 9/12 = 3,600." },
+    { t: "num", q: "Same truck, double-declining balance, full year 2 expense (bought Jan 1)?", a: 6240, x: "Jahr 1: 26,000×40% = 10,400 → BV 15,600. Jahr 2: 15,600×40% = 6,240." },
+    { t: "num", q: "Units-of-activity: depreciable base $24,000, 200,000 miles; 60,000 miles driven this year. Expense?", a: 7200, x: "24,000/200,000 = 0.12 × 60,000 = 7,200." },
+    { t: "learn", title: "Revision of estimates", body: "<p>Änderung von Nutzungsdauer/Restwert ist <b>keine</b> Fehlerkorrektur → <b>prospektiv</b>, keine Korrekturbuchung für Vorjahre.</p><div class=f>(Book value − new residual) / remaining life</div><p>Folie: 820,000, 10 J., Rest 20,000 → 80,000 p.a.; nach 6 J. BV 340,000. Neu: 14 J. gesamt, Rest 5,000 → (340,000−5,000)/8 = 41,875.</p>" },
+    { t: "num", ex: "4.5", q: "Weston: machine $500,000 bought Jan 1, 2019; SL, 10 yrs, no salvage. Beginning of 2025: overhaul $125,000 → total useful life becomes 15 yrs. Depreciation 2026?", a: 36111, tol: 2, x: "2019–2024: 6 × 50,000 = 300,000 → BV 200,000 + 125,000 = 325,000. Restnutzung: 15 − 6 = 9 Jahre → 325,000/9 = 36,111." }
+  ]},
+  { title: "Impairment (IFRS)", items: [
+    { t: "learn", title: "Der Impairment-Test", body: "<div class=f>Carrying amount  vs.  Recoverable amount<br>Recoverable = HIGHER of (Fair value less costs to sell, Value in use)</div><p>Carrying > Recoverable → <b>Loss on impairment</b> = Differenz.</p><p>Danach: neue Abschreibung = neuer Buchwert / Restnutzungsdauer.</p><p><b>Reversal (IFRS):</b> erlaubt, aber nur bis zu dem Buchwert, der sich <b>ohne</b> Impairment ergeben hätte. (US GAAP: keine Reversal.)</p>" },
+    { t: "learn", title: "Achtung: zwei Lesarten in den Übungen", body: "<p>Einige Aufgaben (Finley, Dexter) sind US-GAAP-formuliert: \"expected future net cash flows\" und \"fair value\".</p><ul><li><b>IFRS-Lesart (Folien):</b> Cash flows ≈ value in use → Recoverable = max(FV, Cash flows).</li><li><b>US-GAAP-Lesart:</b> Cash flows nur als Test (< carrying?) → dann Abwertung auf Fair value.</li></ul><p>In der Klausur kurz notieren, welche Logik du nutzt. Die App akzeptiert beide.</p>" },
+    { t: "mc", q: "Carrying $500,000; FV less costs to sell $480,000; value in use $525,000. Impairment loss?", o: ["$0", "$20,000", "$25,000", "$45,000"], a: 0, x: "Recoverable = higher = 525,000 > 500,000 → kein Impairment." },
+    { t: "mc", q: "Same, but value in use $425,000. Impairment loss?", o: ["$0", "$20,000", "$75,000", "$55,000"], a: 1, x: "Recoverable = max(480,000; 425,000) = 480,000 → Loss 20,000." },
+    { t: "je", ex: "4.1", q: "Sloane: equipment cost $600,000; book value $360,000; fair value $240,000 (recoverable amount). Record the impairment.", accts: ["Loss on Impairment", "Accumulated Depreciation—Equipment", "Equipment", "Depreciation Expense", "Cash"], rows: [["Loss on Impairment", "D", 120000], ["Accumulated Depreciation—Equipment", "C", 120000]], x: "360,000 − 240,000 = 120,000. Gegenbuchung Accumulated Depreciation (oder direkt Equipment) – beide Varianten sind üblich, hier Acc. Dep.", alt: [[["Loss on Impairment", "D", 120000], ["Equipment", "C", 120000]]] },
+    { t: "num", ex: "4.2", q: "Peppers: book value $190,000; expected future cash flows $200,000; fair value $140,000. Impairment loss?", a: 0, x: "IFRS: Recoverable = max(140,000; 200,000) = 200,000 ≥ 190,000 → kein Impairment. (Auch US GAAP: 200,000 > 190,000 → Test bestanden.)" },
+    { t: "multi", ex: "4.3", q: "Finley: cost $7,000,000; acc. dep. $800,000; expected future net cash flows $5,000,000; fair value $3,400,000; remaining life 4 yrs. (IFRS reading: cash flows = value in use)", parts: [{ l: "(a) Impairment loss 2025", a: 1200000, alt: [2800000] }, { l: "(b) Depreciation 2026", a: 1250000, alt: [850000] }, { l: "(c) Reversal at end 2026 if FV = $4,100,000", a: 350000, alt: [0] }], x: "Carrying 6,200,000.<br><b>IFRS:</b> Recoverable 5,000,000 → Loss 1,200,000; Dep 5,000,000/4 = 1,250,000 → BV 3,750,000. Cap ohne Impairment: 6,200,000 − 1,550,000 = 4,650,000. Recoverable 4,100,000 → Reversal 350,000 (Dr Acc. Dep / Cr Recovery of impairment loss).<br><b>US GAAP:</b> Cash flows 5.0M < 6.2M → Abwertung auf FV: Loss 2,800,000; Dep 3.4M/4 = 850,000; keine Reversal (0)." },
+    { t: "multi", ex: "4.4", q: "Dexter: bought Jan 2021 for $8,000,000; 8 yrs SL, no salvage. Dec 31, 2022: cash flows $5,000,000; FV $4,400,000; remaining life 4 yrs. FV Dec 31, 2023: $4,600,000.", parts: [{ l: "(a) Impairment loss 2022", a: 1000000, alt: [1600000] }, { l: "(b) Depreciation 2023", a: 1250000, alt: [1100000] }, { l: "(b) Reversal 2023", a: 750000, alt: [0] }], x: "Carrying Ende 2022: 8M − 2×1M = 6M.<br><b>IFRS:</b> Recoverable max(4.4M; 5.0M) = 5.0M → Loss 1.0M. Dep 2023: 5.0M/4 = 1.25M → BV 3.75M. Ohne Impairment: 6M − 6M/4 = 4.5M → Reversal max bis 4.5M: 4.5M − 3.75M = 750,000.<br><b>US GAAP:</b> Loss 6.0M − 4.4M = 1.6M; Dep 4.4M/4 = 1.1M; keine Reversal." }
+  ]},
+  { title: "Abgang (Disposal)", items: [
+    { t: "learn", title: "Abgang in 3 Schritten", body: "<ol><li>Abschreibung bis zum Abgangstag buchen.</li><li>Asset ausbuchen: Dr Accumulated Depreciation, Cr Asset (Cost).</li><li>Proceeds − Book value = <b>Gain</b> (Cr) oder <b>Loss</b> (Dr) → Other income/expense.</li></ol>" },
+    { t: "je", q: "Satriale sells equipment (cost $60,000; acc. dep. $49,000) for $16,000 cash.", accts: ["Cash", "Accumulated Depreciation—Equipment", "Equipment", "Gain on Disposal of Plant Assets", "Loss on Disposal of Plant Assets"], rows: [["Cash", "D", 16000], ["Accumulated Depreciation—Equipment", "D", 49000], ["Equipment", "C", 60000], ["Gain on Disposal of Plant Assets", "C", 5000]], x: "BV 11,000; Erlös 16,000 → Gain 5,000." },
+    { t: "num", q: "Same equipment sold for $8,000. Gain (+) or loss (−)?", a: -3000, x: "8,000 − 11,000 = −3,000 Loss." },
+    { t: "je", q: "Computers cost $20,000, acc. dep. $17,000, retired (scrapped, no cash).", accts: ["Accumulated Depreciation—Equipment", "Equipment", "Loss on Disposal of Plant Assets", "Cash", "Depreciation Expense"], rows: [["Accumulated Depreciation—Equipment", "D", 17000], ["Loss on Disposal of Plant Assets", "D", 3000], ["Equipment", "C", 20000]], x: "Restbuchwert 3,000 wird als Loss ausgebucht." }
+  ]}
+]},
+// ───────────────────────── U6 ─────────────────────────
+{ id: "u6", title: "Natural Resources & Intangibles", sub: "Depletion, Patents, Goodwill, R&D", prio: "high", color: "#C86BFA",
+  formulas: [
+    "Depletion per unit = (Cost + Development − Residual) / Estimated units",
+    "Depletion → Inventory (extracted); in COGS nur der verkaufte Teil",
+    "Limited-life intangibles: Kosten / kürzere aus legaler und wirtschaftlicher Nutzungsdauer; monatsgenau",
+    "Indefinite life (Trademark, Goodwill): KEINE Amortisation, nur Impairment-Test",
+    "Erfolgreiche Verteidigung eines Patents: aktivieren; R&D für eigene Entwicklung: Research = Expense, Development = aktivierbar wenn viable",
+    "Goodwill = Kaufpreis − Fair value der Net assets (Assets zu FV − Liabilities)"
+  ],
+  lessons: [
+  { title: "Depletion", items: [
+    { t: "learn", title: "Depletion = Abschreibung für Rohstoffe", body: "<div class=f>Depletion per unit = (Total cost − Residual value) / Total estimated units</div><p>Total cost = Erwerb + Exploration + <b>Development</b>.</p><p>Folie: 100M/20M Tonnen = 5/t. Abgebaut 500,000 t → 2.5M in Inventory. Verkauft 400,000 t → <b>2.0M COGS</b>.</p><p>Gebäude/Maschinen, die nur für die Mine sind und mit ihr enden, ebenfalls per Tonne verteilen.</p>" },
+    { t: "num", ex: "5.1", q: "Miley: mine $3,400,000; development $1,000,000; residual $200,000; 2,000,000 tons. Removed 500,000 t, sold 400,000 t. Depletion EXPENSED (in COGS) for 2025?", a: 840000, x: "(3.4M + 1.0M − 0.2M)/2M = 2.10/t. Verkauft 400,000 × 2.10 = 840,000. (Abgebaut 1,050,000 geht erst ins Inventory.)" },
+    { t: "multi", ex: "5.2", q: "Oates: mine $5,600,000, 2M tons, land residual $200,000. Building/equipment $2,800,000 (no salvage, used up with ore). Year 1: 750,000 t mined; labor/other $450,000. Per-ton amounts:", parts: [{ l: "Depletion per ton", a: 2.70, tol: 0.005 }, { l: "Depreciation per ton", a: 1.40, tol: 0.005 }, { l: "Operating cost per ton", a: 0.60, tol: 0.005 }, { l: "Total cost per ton", a: 4.70, tol: 0.005 }], x: "(5.6M − 0.2M)/2M = 2.70; 2.8M/2M = 1.40; 450,000/750,000 = 0.60 → 4.70 pro Tonne." }
+  ]},
+  { title: "Intangibles & Goodwill", items: [
+    { t: "learn", title: "Intangibles", body: "<p>Identifizierbar, nicht physisch, nicht monetär.</p><ul><li><b>Patent:</b> 20 Jahre legal; amortisieren über kürzere aus legal/wirtschaftlich. Kaufpreis + Rechtskosten des Erwerbs + <b>erfolgreiche Verteidigung</b> aktivieren.</li><li><b>Copyright:</b> Leben + 70 Jahre.</li><li><b>Trademark/Trade name:</b> unbegrenzt verlängerbar → indefinite → <b>keine Amortisation</b>.</li><li><b>Franchise/License:</b> begrenzt → amortisieren; unbegrenzt → nicht.</li><li><b>Goodwill:</b> nur beim Kauf eines ganzen Unternehmens; nie amortisieren, jährlicher Impairment-Test.</li></ul>" },
+    { t: "learn", title: "R&D & Goodwill-Formel", body: "<p><b>Research</b> → immer Expense. <b>Development</b> → aktivieren, sobald wirtschaftlich tragfähig (technological feasibility).</p><div class=f>Goodwill = Purchase price − (FV of assets − liabilities)</div><p>WhatsApp: 17,193M − 1,851M = 15,342M Goodwill.</p>" },
+    { t: "num", ex: "5.3", q: "Lynne: patent cash $40,000 + legal fees for acquisition $1,000. Debit to Patents?", a: 41000, x: "Alle Erwerbskosten aktivieren: 41,000." },
+    { t: "num", ex: "5.4", q: "Jeff: limited-life intangible $150,000 on May 1, 2022; 10-yr life. Total amortization through Dec 31, 2025?", a: 55000, x: "15,000 p.a. × 44 Monate/12 (8 Mon. 2022 + 3 Jahre) = 55,000." },
+    { t: "num", ex: "5.5", q: "ELO: patent $180,000 on Sep 1, 2020, 10 yrs. Jan 1, 2022: $44,000 successful defense; remaining life then 5 yrs. Amortization 2022?", a: 40000, x: "18,000 p.a.; Sep 2020–Dez 2021 = 16 Monate → 24,000. BV 156,000 + 44,000 = 200,000 / 5 = 40,000." },
+    { t: "num", ex: "5.6", q: "Findley: patent $960,000 Jan 2018 (legal 15 yrs, useful life 10 yrs). 2023: product permanently removed from market. Total expense 2023?", a: 480000, x: "96,000 p.a. × 5 Jahre (2018–2022) = 480,000 → BV 480,000 wird 2023 komplett abgeschrieben (Patent wertlos)." },
+    { t: "num", ex: "5.7", q: "Blue Sky: assets $7,500,000, liabilities $3,000,000 (book values ≈ FV except land: FV $450,000 higher). Price paid $7,650,000. Goodwill?", a: 2700000, x: "Net assets zu FV: 7.5M − 3.0M + 0.45M = 4.95M. Goodwill = 7.65M − 4.95M = 2.7M." },
+    { t: "num", ex: "R15", hot: 1, q: "Capitalized leases €200,000; Trademarks €65,000; Long-term receivables €75,000. Intangible assets?", a: 65000, x: "Nur Trademarks sind intangible. Leases → PPE/right-of-use; LT receivables → financial asset." },
+    { t: "num", ex: "R16", hot: 1, q: "Jan 2, 2015: A buys a trademark from B for €100,000; remaining useful life 5 yrs (B's unamortized cost €400,000). A's 2015 amortization?", a: 20000, x: "Basis sind A's Anschaffungskosten 100,000 (B's Buchwert irrelevant) / 5 = 20,000. (Hier mit begrenzter Nutzungsdauer laut Gutachten.)" },
+    { t: "num", ex: "R17", hot: 1, q: "Indefinite-life intangible bought for €300,000 on Jul 1, 2014 (others use such assets 10 yrs). Total amortization by Dec 31, 2016?", a: 0, x: "Indefinite life → keine Amortisation. Was andere Firmen tun, ist egal. Nur Impairment-Test." },
+    { t: "mc", q: "Costs of laboratory research aimed at discovering new knowledge are …", o: ["capitalized as intangible", "expensed as incurred", "added to goodwill", "capitalized only if a patent results"], a: 1, x: "Research = immer Expense." }
+  ]}
+]},
+// ───────────────────────── U7 ─────────────────────────
+{ id: "u7", title: "Receivables", sub: "Allowance-Methode, Aging, Write-off, Recovery", prio: "high", color: "#3DD68C",
+  formulas: [
+    "Allowance vor Anpassung = Anfang − Write-offs + Recoveries",
+    "% of receivables / Aging: Ziel-Saldo → Bad debt expense = Ziel − vorhandener Cr-Saldo (+ Dr-Saldo)",
+    "% of sales: Expense = % × Net sales (vorhandener Saldo egal)",
+    "Write-off: Dr Allowance / Cr AR → kein Effekt auf Net AR und Gewinn",
+    "Recovery: Dr AR / Cr Allowance, dann Dr Cash / Cr AR",
+    "Net realizable value = AR − Allowance"
+  ],
+  lessons: [
+  { title: "Allowance-Methode", items: [
+    { t: "learn", title: "Warum Allowance?", body: "<p>AR wird zum <b>net realizable value</b> gezeigt. Der erwartete Ausfall wird als <b>Bad debt expense</b> in der Periode des Umsatzes geschätzt (Matching) und in die <b>Allowance for Doubtful Accounts</b> (Kontra-Konto, Cr) gebucht.</p><div class=f>Adjust: Dr Bad Debt Expense / Cr Allowance</div><div class=f>Write-off: Dr Allowance / Cr Accounts Receivable</div><p>Der Write-off ändert weder Gewinn noch Net AR (beide Konten sinken gleich).</p>" },
+    { t: "learn", title: "Die Allowance-Gleichung", body: "<div class=f>Ending (Ziel) = Beginning − Write-offs + Recoveries + Bad debt expense</div><p><b>Methode % of receivables / Aging:</b> du kennst das Ziel → Expense ist die Lücke.</p><p><b>Methode % of sales:</b> du kennst die Expense → Saldo ergibt sich.</p>" },
+    { t: "je", ex: "6.1", q: "Wang writes off Timber Creek's $50,000 balance (customer released in bankruptcy).", accts: ["Allowance for Doubtful Accounts", "Accounts Receivable", "Bad Debt Expense", "Cash"], rows: [["Allowance for Doubtful Accounts", "D", 50000], ["Accounts Receivable", "C", 50000]], x: "Write-off gegen Allowance. Aufwand wurde schon früher geschätzt → kein neuer Gewinn-Effekt." },
+    { t: "mc", ex: "6.1b", q: "Why does the actual write-off not reduce Wang's income?", o: ["Because write-offs are recorded in OCI", "Because the expense was recognized earlier when estimating the allowance", "Because AR is not an asset", "Because it is tax deductible"], a: 1, x: "Matching: Der Aufwand entstand bei der Schätzung (Adjusting entry), der Write-off verbraucht nur die Allowance." },
+    { t: "je", ex: "6.1c", q: "Timber Creek unexpectedly pays the $50,000 later. First entry (reinstate the receivable):", accts: ["Accounts Receivable", "Allowance for Doubtful Accounts", "Cash", "Bad Debt Expense"], rows: [["Accounts Receivable", "D", 50000], ["Allowance for Doubtful Accounts", "C", 50000]], x: "Erst Write-off rückgängig machen, danach Dr Cash 50,000 / Cr AR 50,000." },
+    { t: "num", ex: "6.4", q: "Vasquez: Allowance 1/1 $30,000; write-offs $21,600; recoveries $6,300; AR 31/12 $720,000; 5% uncollectible. Bad debt expense?", a: 21300, x: "Vor Anpassung: 30,000 − 21,600 + 6,300 = 14,700. Ziel 5% × 720,000 = 36,000. Expense = 36,000 − 14,700 = 21,300." },
+    { t: "num", ex: "6.5", q: "McGlone: Allowance 1/1 $25,000; write-offs $18,000; recoveries $5,250; AR 31/12 $600,000; 5%. Allowance balance at 31/12?", a: 30000, x: "Bei % of receivables ist der Endsaldo einfach das Ziel: 5% × 600,000 = 30,000." },
+    { t: "num", ex: "R18a", hot: 1, q: "Smithson: Allowance 1/1 $20,000; write-offs $14,400; recoveries $4,200; AR 31/12 $480,000; 5%. Bad debt expense 2025?", a: 14200, x: "20,000 − 14,400 + 4,200 = 9,800. Ziel 24,000 → Expense 14,200." },
+    { t: "num", ex: "R19", hot: 1, q: "Black: Allowance 1/1 $18,000; write-offs $12,960; recoveries $3,780; AR 31/12 $432,000; 5%. Allowance at 31/12?", a: 21600, x: "Ziel = 5% × 432,000 = 21,600 (Bewegungen spielen nur für die Expense eine Rolle)." }
+  ]},
+  { title: "Aging & % of Sales", items: [
+    { t: "learn", title: "Debit-Saldo vor Anpassung?", body: "<p>Wenn mehr ausgebucht wurde als in der Allowance war, hat sie einen <b>Debit</b>-Saldo. Dann: Expense = Ziel <b>+</b> Debit-Saldo.</p><p>% of sales ignoriert den Saldo komplett.</p>" },
+    { t: "multi", ex: "R18b", hot: 1, q: "Smithson aging: 0–30 days $300,000 @1%; 31–90 $120,000 @5%; 91–180 $45,000 @20%; >180 $15,000 @50%. Allowance before adjustment $9,800 Cr.", parts: [{ l: "Required allowance", a: 25500 }, { l: "Bad debt expense", a: 15700 }, { l: "Net AR on balance sheet", a: 454500 }], x: "3,000 + 6,000 + 9,000 + 7,500 = 25,500. Expense 25,500 − 9,800 = 15,700. Net AR 480,000 − 25,500 = 454,500." },
+    { t: "multi", ex: "6.2", q: "Wiggins aging (probability of COLLECTION): 0–30 $1,200,000 @98%; 31–60 $700,000 @90%; 61–120 $200,000 @75%; >120 $25,000 @50%.", parts: [{ l: "Required allowance", a: 156500 }, { l: "Net AR", a: 1968500 }, { l: "Expense if prior balance $15,000 Cr", a: 141500 }, { l: "Expense if prior balance $5,000 Dr", a: 161500 }], x: "Uncollectible = 1 − Collection: 24,000 + 70,000 + 50,000 + 12,500 = 156,500. Net 2,125,000 − 156,500 = 1,968,500. Cr-Saldo: 156,500 − 15,000. Dr-Saldo: 156,500 + 5,000. Dr-Saldo entsteht, wenn Write-offs die Allowance übersteigen." },
+    { t: "num", ex: "6.6", q: "Dent: Allowance 1/1 $84,000; provision during year (2% of $3,000,000) $60,000; write-offs $69,000; aging requires $104,000. TOTAL uncollectible expense 2024?", a: 89000, x: "84,000 + 60,000 − 69,000 = 75,000. Anpassung auf 104,000 → +29,000. Gesamt 60,000 + 29,000 = 89,000." },
+    { t: "num", ex: "6.7", q: "Nenn: Allowance end 2023 $180,000; end 2024 $190,000; bad debt expense 2024 $26,000. Write-offs in 2024?", a: 16000, x: "180,000 + 26,000 − W = 190,000 → W = 16,000." },
+    { t: "multi", ex: "6.8", q: "AR $120,000; Allowance $730 Cr; Sales $510,000; Returns $8,000. Bad debt expense if estimate is …", parts: [{ l: "5% of gross AR", a: 5270 }, { l: "1% of net sales", a: 5020 }], x: "Ziel 6,000 − 730 = 5,270. Net sales 502,000 × 1% = 5,020 (Saldo egal)." },
+    { t: "multi", ex: "6.9", q: "Risen: AR $150,000; Allowance $2,500; Sales $850,000; Returns $40,000.", parts: [{ l: "6% of AR, allowance Cr", a: 6500 }, { l: "1% of net sales", a: 8100 }, { l: "6% of AR, allowance Dr", a: 11500 }, { l: "1% net sales, allowance Dr", a: 8100 }], x: "Ziel 9,000 − 2,500 = 6,500. 810,000 × 1% = 8,100. Bei Dr-Saldo: 9,000 + 2,500 = 11,500; % of sales unverändert 8,100." }
+  ]},
+  { title: "Kreditkarten & Diskont", items: [
+    { t: "learn", title: "Kreditkarten", body: "<p><b>Bank cards:</b> sofort Cash, abzüglich Gebühr → Dr Cash, Dr Service charge expense / Cr Sales.</p><p><b>Non-bank cards:</b> Forderung gegen Kartenfirma: Dr AR, Dr Service charge expense / Cr Sales; später Dr Cash / Cr AR.</p><p><b>Trade discount</b> = Listenpreis-Reduktion (nie gebucht). <b>Cash/sales discount</b> = Anreiz zur schnellen Zahlung.</p>" },
+    { t: "je", ex: "6.3a", q: "MMMC: bank card charges $21,000, 1.5% service charge, settled same day.", accts: ["Cash", "Service Charge Expense", "Sales Revenue", "Accounts Receivable"], rows: [["Cash", "D", 20685], ["Service Charge Expense", "D", 315], ["Sales Revenue", "C", 21000]], x: "1.5% × 21,000 = 315 Gebühr; Rest 20,685 Cash." },
+    { t: "je", ex: "6.3b", q: "MMMC: USExpress (non-bank) charges $3,000, 4% fee recorded on day of sale.", accts: ["Accounts Receivable", "Service Charge Expense", "Sales Revenue", "Cash"], rows: [["Accounts Receivable", "D", 2880], ["Service Charge Expense", "D", 120], ["Sales Revenue", "C", 3000]], x: "Forderung 2,880 gegen USExpress; zwei Wochen später Dr Cash 2,880 / Cr AR 2,880." }
+  ]}
+]},
+// ───────────────────────── U8 ─────────────────────────
+{ id: "u8", title: "Current Liabilities & Provisions", sub: "Notes, VAT, Payroll, Warranties, Premiums, Contingencies", prio: "high", color: "#FF5E7A",
+  formulas: [
+    "Interest-bearing note: Zinsen = Face × Rate × Monate/12",
+    "Discounted note: Cash = Face − Face × Rate; Discount über Laufzeit als Zinsaufwand",
+    "VAT payable = Output VAT − Input VAT",
+    "Provision wenn: present obligation (legal/constructive) + probable outflow + reliable estimate",
+    "Warranty/Premium expense = alles, was für die Umsätze DIESES Jahres erwartet wird",
+    "Liability Ende = erwartete Gesamtkosten − bereits eingelöst (kumulativ)",
+    "Contingent liability: probable → Provision; possible → Note; remote → nichts. Contingent asset: nie bilanzieren (erst wenn virtually certain)"
+  ],
+  lessons: [
+  { title: "Current Liabilities", items: [
+    { t: "learn", title: "Typen", body: "<p>Accounts payable, Notes payable, Current maturities of LT debt, Dividends payable, Unearned revenues, Sales tax/VAT payable, Income tax payable, Employee-related (salaries, payroll deductions, bonuses), Customer advances.</p><p>Current = Begleichung im operating cycle oder innerhalb 12 Monaten.</p><p>Current portion LT debt wird <b>nicht</b> current, wenn sie refinanziert, aus Sonderfonds getilgt oder in Aktien gewandelt wird.</p>" },
+    { t: "num", q: "Sep 1: $500,000, 15%, four-month note. Accrued interest at Dec 31?", a: 25000, x: "500,000 × 15% × 4/12 = 25,000 (Dr Interest Expense / Cr Interest Payable)." },
+    { t: "num", q: "Fast Baking buys wheat for $5,000 net and sells bread for $8,000 net; VAT 6%. VAT to pay to the government?", a: 180, x: "Output 480 − Input 300 = 180." },
+    { t: "num", q: "Payroll $20,000; social security withheld $2,400; income tax withheld $2,600; union dues $100. Net pay to employees?", a: 14900, x: "20,000 − 2,400 − 2,600 − 100 = 14,900." },
+    { t: "je", ex: "7.1", q: "Grant Co.: pays old note $180,000 + interest $18,000 (reversing entries used), financed by $52,400 cash and a new one-year $160,000 note discounted at 9%.", accts: ["Notes Payable", "Interest Expense", "Discount on Notes Payable", "Cash", "Interest Payable"], rows: [["Notes Payable", "D", 180000], ["Interest Expense", "D", 18000], ["Discount on Notes Payable", "D", 14400], ["Notes Payable", "C", 160000], ["Cash", "C", 52400]], x: "Neue Note: 160,000 × 9% = 14,400 Discount → Cash erhalten 145,600; + 52,400 eigenes Cash = 198,000. Dez 31: 14,400 × 4/12 = 4,800 Dr Interest Expense / Cr Discount." },
+    { t: "num", ex: "7.1b", q: "Grant: adjusting entry Dec 31 – discount amortization (straight-line, note signed Aug 31)?", a: 4800, x: "14,400 × 4/12 = 4,800." }
+  ]},
+  { title: "Provisions & Contingencies", items: [
+    { t: "learn", title: "Provision: 3 Bedingungen", body: "<ol><li><b>Present obligation</b> (legal oder constructive) aus vergangenem Ereignis</li><li><b>Probable</b> outflow (> 50%)</li><li><b>Reliable estimate</b></li></ol><p>Beispiele: Lawsuits, Warranties, Premiums/Coupons/Rebates, Environmental (decommissioning), Onerous contracts (least net cost: min(Erfüllungskosten, Strafe)), Restructuring.</p>" },
+    { t: "learn", title: "Wahrscheinlichkeits-Tabelle", body: "<p><b>Contingent liability:</b></p><ul><li>Virtually certain / Probable → Provision bilanzieren</li><li>Possible (5–50%) → nur Anhang</li><li>Remote (< 5%) → nichts</li></ul><p><b>Contingent asset:</b> Virtually certain → Asset; Probable → nur Anhang; Possible/Remote → nichts.</p><p>Bei einer Spanne mit wahrscheinlichstem Wert: <b>most likely amount</b> bilanzieren, Rest offenlegen.</p>" },
+    { t: "mc", ex: "7.2", q: "Northern Railroad admitted negligence (burned hay); it offers to assign rights in disputed land to Ward in exchange for a release; Ward is inclined to accept. Railroad's 2024 statements should include …", o: ["loss and liability for the value of the land", "a loss only", "a liability only", "note disclosure only"], a: 0, x: "Fahrlässigkeit zugegeben + Einigung wahrscheinlich → probable + estimable → Loss und Liability in Höhe des Landwerts." },
+    { t: "mc", ex: "7.3", q: "Lopez: government clearly intends a recall of paint sold in the last 6 months; estimated cost $800,000.", o: ["No recognition", "Note disclosure only", "Expense $800,000 and liability $800,000", "Appropriation of retained earnings"], a: 2, x: "Probable und schätzbar → Provision buchen." },
+    { t: "mc", ex: "7.9", q: "Vernon: probable loss of a lawsuit, range $1,200,000–$6,000,000, most probable $3,600,000. Vernon should accrue …", o: ["$1.2M and disclose up to $4.8M more", "$3.6M and disclose up to $2.4M more", "$3.6M, no further disclosure", "nothing, disclose the range"], a: 1, x: "Most likely 3.6M bilanzieren, möglicher Mehrbetrag bis 6.0M (= 2.4M) im Anhang." },
+    { t: "mc", q: "Onerous lease: cost to fulfill $500,000; cancellation penalty $400,000. Provision?", o: ["$500,000", "$400,000", "$900,000", "$0"], a: 1, x: "Least net cost of exiting = min(500,000; 400,000) = 400,000." },
+    { t: "mc", q: "A pending court case is probably going to be WON (inflow likely). Accounting?", o: ["Recognize asset", "Disclose in notes only", "No disclosure", "Recognize as revenue"], a: 1, x: "Contingent asset, probable → nur Anhang. Erst virtually certain → bilanzieren." }
+  ]},
+  { title: "Warranties, Coupons, Premiums", items: [
+    { t: "learn", title: "Das Prinzip", body: "<p>Gesamter erwarteter Aufwand für die Umsätze <b>dieses</b> Jahres = Expense dieses Jahres (Matching).</p><div class=f>Expense = erwartete Einlösungen aus Verkäufen dieses Jahres × Kosten pro Einlösung</div><div class=f>Liability Ende = Liability Anfang + Expense − tatsächliche Einlösungen</div><p>Folie Wilson: 20,000 × 5% × 80 = 80,000; eingelöst 50,000 → Liability 30,000.</p><p><b>Premium-Kosten</b> netto: Kosten des Prämienartikels + Porto − Zuzahlung des Kunden.</p>" },
+    { t: "mc", ex: "7.4", q: "Younger: warranty 2% + 4% + 6% of sales. Sales 2022–2024 $4,200,000 total; actual expenditures $189,000. Liability Dec 31, 2024?", o: ["$0", "$15,000", "$204,000", "$315,000"], a: 3, x: "12% × 4,200,000 = 504,000 − 189,000 = 315,000." },
+    { t: "multi", ex: "7.5", q: "James: 700 computers sold Dec 31, 2024; 2-yr warranty est. $30 parts + $60 labor each. 2025 actual: parts $10,000, labor $18,000.", parts: [{ l: "Accrual: warranty expense 2024", a: 63000 }, { l: "Accrual: warranty expense 2025", a: 0 }, { l: "Cash basis: expense 2024", a: 0 }, { l: "Cash basis: expense 2025", a: 28000 }, { l: "Warranty liability Dec 31, 2024", a: 63000 }], x: "700 × 90 = 63,000 sofort als Expense + Liability. 2025 nur Verbrauch der Liability (Dr Liability 28,000 / Cr Inventory 10,000, Cr Cash/Wages 18,000). Cash basis: Aufwand erst bei Zahlung." },
+    { t: "mc", ex: "7.6", q: "$1 rebate per $4 package; 10% mail in. 4,000,000 packages sold; 140,000 rebates paid. Expense; liability?", o: ["$400,000; $400,000", "$400,000; $260,000", "$260,000; $260,000", "$140,000; $260,000"], a: 1, x: "Expense 10% × 4M × $1 = 400,000; Liability 400,000 − 140,000 = 260,000." },
+    { t: "multi", ex: "7.7", q: "Kent: 1 coupon per bag; 8 coupons → 1 leash ($2). 40% redeemed. 2023: 500,000 bags, 120,000 coupons redeemed. 2024: 600,000 bags, 150,000 redeemed.", parts: [{ l: "Premium expense 2023", a: 50000 }, { l: "Liability Dec 31, 2023", a: 20000 }, { l: "Premium expense 2024", a: 60000 }, { l: "Liability Dec 31, 2024", a: 42500 }], x: "2023: 500,000 × 40% / 8 × 2 = 50,000; eingelöst 120,000/8 × 2 = 30,000 → 20,000.<br>2024: 600,000 × 40%/8 × 2 = 60,000; eingelöst 150,000/8 × 2 = 37,500 → 20,000 + 60,000 − 37,500 = 42,500." },
+    { t: "multi", ex: "R2", hot: 1, q: "The Best Company: $100 cashback per $2,000 spent; 80% will apply. Sales $25,000,000; cashback paid $300,000.", parts: [{ l: "Expense", a: 1000000 }, { l: "Liability", a: 700000 }], x: "25M/2,000 = 12,500 × 100 = 1,250,000 × 80% = 1,000,000. Liability 1,000,000 − 300,000 = 700,000." },
+    { t: "num", ex: "R1", hot: 1, q: "Fuller Food: 50% of coupons redeemed; grocers send coupons ~1 month after receipt. Series 1/1/18 $500,000 (expired 30/6/18), disbursed $236,000. Series 1/7/18 $720,000 (expires 31/12/18), disbursed $300,000. Liability for unredeemed coupons at 31/12/18?", a: 60000, x: "Serie 1: abgelaufen am 30.6., alle Coupons bis Ende Juli eingereicht → keine Restschuld. Serie 2: 50% × 720,000 = 360,000 − 300,000 = 60,000 (Coupons bis 31.12. kommen noch im Januar)." },
+    { t: "multi", ex: "R20", hot: 1, q: "Tangy Candy: mug per 20 wrappers; mug $0.90 + mailing $0.60. 2024: wrappers redeemed 2,800,000; 2024 wrappers expected in 2025: 2,000,000. 2025: redeemed 4,200,000; 2025 wrappers expected in 2026: 2,700,000.", parts: [{ l: "Premium expense 2024", a: 360000 }, { l: "Liability end 2024", a: 150000 }, { l: "Premium expense 2025", a: 367500 }, { l: "Liability end 2025", a: 202500 }], x: "Kosten je Mug 1.50, je Wrapper 0.075.<br>2024: (2.8M + 2.0M)/20 × 1.50 = 360,000; Liability 2.0M/20 × 1.5 = 150,000.<br>2025: Einlösungen für 2025er Verkäufe: 4.2M − 2.0M = 2.2M + 2.7M = 4.9M/20 × 1.5 = 367,500; Liability 2.7M/20 × 1.5 = 202,500." },
+    { t: "multi", ex: "7.8", q: "Farley: 1 coupon per $1 sales; 100 coupons + $5 → poster ($2) + CD ($6). 80% redeemed. P1: sales $700,000, redeemed 340,000. P2: sales $840,000, redeemed 850,000 (P1 coupons all redeemed by end of P2).", parts: [{ l: "P1 premium expense on redemptions", a: 10200 }, { l: "P1 estimated liability entry", a: 6600 }, { l: "P2 premium expense on redemptions", a: 18900 }, { l: "P2 estimated liability entry", a: 1260 }], x: "Nettokosten je Einlösung: 2 + 6 − 5 = 3.<br>P1: 3,400 × 3 = 10,200 (Dr Cash 17,000, Dr Premium Exp 10,200 / Cr Inventory 27,200). Erwartet 560,000 → 5,600 × 3 = 16,800 → Liability 6,600.<br>P2: 8,500 Einlösungen, davon 2,200 aus P1 (Liability 6,600), 6,300 × 3 = 18,900 Expense. Erwartet P2: 6,720; eingelöst 6,300 → 420 × 3 = 1,260." }
+  ]}
+]},
+// ───────────────────────── U9 ─────────────────────────
+{ id: "u9", title: "Equity", sub: "Ausgabe, Treasury Shares, Dividenden, Splits", prio: "high", color: "#FFC93C",
+  formulas: [
+    "Share capital = Anzahl × Par; Share premium (APIC) = Rest",
+    "Non-cash: FV der Gegenleistung (gegeben oder erhalten, was klarer messbar)",
+    "Treasury (cost method): Kauf Dr Treasury zu Kosten; Verkauf > Kosten → Cr PIC—Treasury; < Kosten → Dr PIC—Treasury (dann RE)",
+    "Small stock dividend (< 20–25%): RE zu FAIR VALUE → Share capital (Par) + Premium",
+    "Folien-Variante (Vine): zu Par. Klausur: auf Angabe achten",
+    "Stock split: keine Buchung; Anzahl ↑, Par ↓, Equity gleich",
+    "Cumulative preferred: Rückstände + laufendes Jahr vor Common"
+  ],
+  lessons: [
+  { title: "Aktien ausgeben", items: [
+    { t: "learn", title: "Grundbuchung", body: "<p>Kix: 4,000 Aktien, $1 Par, zu $10:</p><div class=f>Dr Cash 40,000<br>Cr Share Capital—Ordinary 4,000<br>Cr Share Premium—Ordinary 36,000</div><p><b>No-par</b> ohne stated value: alles in Share Capital.</p><p><b>Für Sachwerte/Services:</b> FV der Gegenleistung, die klarer bestimmbar ist.</p><p>Authorized ≥ Issued ≥ Outstanding (Outstanding = Issued − Treasury).</p>" },
+    { t: "num", ex: "R12", hot: 1, q: "Adler: $10 par. Sold 5,000 shares at $18; issued 5,000 shares for a patent valued at $100,000. Total paid-in capital?", a: 190000, x: "5,000 × 18 = 90,000 + 100,000 = 190,000 (davon Par 100,000, Premium 90,000)." },
+    { t: "num", ex: "R13", hot: 1, q: "Common stock €72,000; treasury stock €8,500; tax liabilities €10,000; retained earnings €31,300. Stockholders' equity?", a: 94800, x: "72,000 − 8,500 + 31,300 = 94,800. Steuerschulden sind Liabilities, kein Equity." },
+    { t: "mc", ex: "8.4a", q: "Edis: Common $4,300,000; PIC common $550,000; Preferred $2,000,000; PIC preferred $400,000; RE $1,500,000; Treasury (cost) $150,000. Total equity?", o: ["$8,600,000", "$8,750,000", "$7,100,000", "$7,250,000"], a: 0, x: "4,300 + 550 + 2,000 + 400 + 1,500 − 150 = 8,600k." },
+    { t: "mc", ex: "8.4b", q: "Edis: total paid-in capital related to COMMON stock?", o: ["$4,300,000", "$4,850,000", "$5,250,000", "$4,700,000"], a: 1, x: "4,300,000 + 550,000 = 4,850,000." }
+  ]},
+  { title: "Treasury Shares", items: [
+    { t: "learn", title: "Cost method", body: "<p>Kauf: <b>Dr Treasury Shares</b> (Kontra-Equity) zum Kaufpreis.</p><p>Wiederverkauf über Kosten: Dr Cash / Cr Treasury (Kosten) / <b>Cr PIC from Treasury</b> (Gewinn).</p><p>Unter Kosten: Dr Cash, <b>Dr PIC from Treasury</b> (soweit vorhanden, sonst RE) / Cr Treasury.</p><p>Treasury-Gewinne/-Verluste gehen <b>nie</b> in die GuV.</p>" },
+    { t: "multi", ex: "8.5", q: "Agler: 5,000 shares $30 par ($150,000); PIC $80,000; RE $100,000. (a) buys 160 treasury at $60; (b) sells 120 at $65; (c) sells 40 at $50. Cost method.", parts: [{ l: "(a) Debit Treasury", a: 9600 }, { l: "(b) Credit PIC—Treasury", a: 600 }, { l: "(c) Debit PIC—Treasury", a: 400 }, { l: "Ending PIC—Treasury", a: 200 }, { l: "Total equity at end", a: 330200 }], x: "(a) 160×60 = 9,600. (b) 120×65 = 7,800 − Kosten 7,200 = 600 Cr. (c) 40×50 = 2,000 − Kosten 2,400 → 400 Dr PIC—Treasury. Equity: 150,000 + 80,000 + 200 + 100,000 = 330,200." },
+    { t: "je", ex: "8.5b", q: "Agler (b): sells 120 treasury shares (cost $60) at $65.", accts: ["Cash", "Treasury Shares", "Paid-in Capital from Treasury Stock", "Retained Earnings", "Gain on Sale of Shares"], rows: [["Cash", "D", 7800], ["Treasury Shares", "C", 7200], ["Paid-in Capital from Treasury Stock", "C", 600]], x: "Kein Gain in der GuV! Der Überschuss geht in PIC from Treasury." }
+  ]},
+  { title: "Dividenden & Splits", items: [
+    { t: "learn", title: "Cash dividend", body: "<p>Drei Daten: <b>Declaration</b> (Dr RE / Cr Dividends Payable → Liability!), <b>Record</b> (keine Buchung), <b>Payment</b> (Dr Dividends Payable / Cr Cash).</p><p>Keine Dividende auf Treasury shares.</p><p><b>Cumulative preferred:</b> unbezahlte Vorjahre (dividends in arrears) + laufendes Jahr zuerst.</p>" },
+    { t: "learn", title: "Stock dividend vs. Split", body: "<p><b>Stock dividend</b> (klein): Umschichtung RE → Share capital + Premium; Equity insgesamt gleich. Die Übungen (Arndt, Hustle, Hartmann, Masterson) bewerten zum <b>Fair value</b>, die Folie (Vine) zu <b>Par</b>. In der Klausur: Fair value nehmen, wenn ein Marktpreis angegeben ist.</p><p><b>Stock split:</b> keine Buchung; Anzahl ↑, Par ↓.</p><table class=tb><tr><th></th><th>Dividend</th><th>Split</th></tr><tr><td>Anzahl Aktien</td><td>C</td><td>C</td></tr><tr><td>Par je Aktie</td><td>NC</td><td>C</td></tr><tr><td>Total par</td><td>C</td><td>NC</td></tr><tr><td>Retained earnings</td><td>C</td><td>NC</td></tr><tr><td>Total equity</td><td>NC</td><td>NC</td></tr><tr><td>Zusammensetzung</td><td>C</td><td>NC</td></tr></table>" },
+    { t: "cls", ex: "8.1", q: "Stock dividend: change (C) or no change (NC)?", cats: ["C", "NC"], items: [["Number of shares outstanding", 0], ["Par value per share", 1], ["Total par outstanding", 0], ["Retained earnings", 0], ["Total stockholders' equity", 1], ["Composition of equity", 0]], x: "Stock dividend: mehr Aktien zum gleichen Par → Total par ↑, RE ↓, Summe Equity gleich." },
+    { t: "cls", ex: "8.1", q: "Stock SPLIT: change (C) or no change (NC)?", cats: ["C", "NC"], items: [["Number of shares outstanding", 0], ["Par value per share", 0], ["Total par outstanding", 1], ["Retained earnings", 1], ["Total stockholders' equity", 1], ["Composition of equity", 1]], x: "Split: nur Anzahl und Par je Aktie ändern sich." },
+    { t: "cls", ex: "8.2", q: "Effect on TOTAL stockholders' equity?", cats: ["Increase", "Decrease", "No effect"], items: [["Treasury stock resold above cost", 0], ["Operating loss", 1], ["Retirement of bonds at more than book value", 1], ["Declaration of a stock dividend", 2], ["Machinery acquired for common stock", 0], ["Conversion of bonds into common stock", 0], ["Not declaring dividend on cumulative preferred", 2], ["Declaration of cash dividend", 1], ["Payment of cash dividend", 2]], x: "Treasury-Verkauf bringt Cash rein → ↑. Bond-Rückkauf über Buchwert = Loss → RE ↓. Stock dividend = Umschichtung. Bonds→Aktien: Liability wird Equity → ↑. Cash dividend: Declaration senkt RE (Liability entsteht); Payment ändert Equity nicht mehr." },
+    { t: "mc", ex: "8.3a", q: "Which dividends do NOT reduce stockholders' equity?", o: ["Cash", "Stock", "Property", "Liquidating"], a: 1, x: "Stock dividends schichten nur um." },
+    { t: "mc", ex: "8.3b", q: "A feature common to stock splits and stock dividends:", o: ["transfer to earned capital", "no effect on total stockholders' equity", "increase in total liabilities", "reduction in contributed capital"], a: 1, x: "Beide lassen Total equity unverändert." },
+    { t: "mc", ex: "8.3c", q: "Effect of a 2-for-1 split on Par value per share / Retained earnings?", o: ["No effect / No effect", "Increase / No effect", "Decrease / No effect", "Decrease / Decrease"], a: 2, x: "Par halbiert sich, RE unverändert." },
+    { t: "num", ex: "8.6", q: "Arndt: RE $154,000 (Dec 31, 2025). Mar 31, 2026: 10% stock dividend, 900 shares, FV $18. Net loss Q1 $32,000. RE at Mar 31, 2026?", a: 105800, x: "154,000 − 900 × 18 (16,200) − 32,000 = 105,800." },
+    { t: "multi", ex: "8.7", q: "Written: 500,000 common ($2 par); 100,000 cumulative 8% preferred, stated value $5. Dividends unpaid the last two years and the current year.", parts: [{ l: "$250,000 distributed: common receives", a: 130000 }, { l: "$105,000 distributed: preferred receives", a: 105000 }], x: "Preferred p.a.: 100,000 × 5 × 8% = 40,000; 3 Jahre = 120,000. 250,000 − 120,000 = 130,000 für Common. Bei 105,000 < 120,000 bekommt Preferred alles." },
+    { t: "num", ex: "8.8", q: "Masterson: 420,000 shares $10 par. 10% stock dividend at market $36; then $0.60 cash dividend per share. By how much did TOTAL EQUITY decrease?", a: 277200, x: "Stock dividend ändert Total equity nicht. Cash: 462,000 Aktien × 0.60 = 277,200. (RE sinkt um 1,512,000 + 277,200 = 1,789,200.)" },
+    { t: "num", ex: "R14", hot: 1, q: "Hustle: 2,000,000 shares €1 par. 5% stock dividend at market €10; four months later €0.10 cash dividend per share. RETAINED EARNINGS decreased by?", a: 1210000, x: "Stock dividend: 100,000 × 10 = 1,000,000 (zu FV). Cash: 2,100,000 × 0.10 = 210,000. Summe 1,210,000." },
+    { t: "multi", ex: "R22", hot: 1, q: "Hartmann 1/1/25: Common $10 par 100,000 sh $1,000,000; PIC $400,000; RE $700,000. Mar 1 buy 5,000 treasury at $30; Jun 1 sell 3,000 at $36; Sep 1 sell 2,000 at $24; Nov 15 10% stock dividend at FV $32. NI $180,000.", parts: [{ l: "Common stock 31/12", a: 1100000 }, { l: "PIC in excess of par (incl. treasury) 31/12", a: 626000 }, { l: "Retained earnings 31/12", a: 560000 }, { l: "Total equity 31/12", a: 2286000 }], x: "Treasury: Kauf 150,000; Verkauf 3,000×36 = 108,000 (Kosten 90,000) → +18,000 PIC-T; 2,000×24 = 48,000 (Kosten 60,000) → −12,000 PIC-T → netto 6,000.<br>Stock dividend: 10,000 × 32 = 320,000: Dr RE 320,000 / Cr Common 100,000 / Cr PIC 220,000.<br>CS 1,100,000; PIC 400,000 + 220,000 + 6,000 = 626,000; RE 700,000 − 320,000 + 180,000 = 560,000; Total 2,286,000." }
+  ]}
+]},
+// ───────────────────────── U10 ─────────────────────────
+{ id: "u10", title: "EPS & Dilutive Securities", sub: "Weighted average, Basic, Diluted (If-converted, Treasury-share)", prio: "high", color: "#FF6B3D",
+  formulas: [
+    "Basic EPS = (Net income − Preferred dividends) / Weighted-average shares",
+    "Preferred dividends abziehen: cumulative IMMER (auch wenn nicht erklärt); non-cumulative nur wenn erklärt",
+    "Stock dividend/Split: rückwirkend auf alle früheren Bestände (auch vor Jahresbeginn) anwenden",
+    "Treasury-Kauf: ab Datum abziehen (nicht rückwirkend)",
+    "If-converted Bonds: + Zinsen × (1 − Tax) im Zähler; + Aktien im Nenner",
+    "If-converted Preferred: Preferred dividend NICHT abziehen; + Aktien",
+    "Treasury-share method Options: Incremental = n − (n × Exercise price / Avg market price); nur wenn Market > Exercise",
+    "Antidilutiv (Incremental EPS > Basic) → ignorieren; Reihenfolge: billigste zuerst"
+  ],
+  lessons: [
+  { title: "Weighted-average Shares", items: [
+    { t: "learn", title: "Die Regeln", body: "<ol><li>Jeder Bestand × Bruchteil des Jahres, in dem er ausstand.</li><li><b>Stock dividend / Split:</b> alle Bestände <b>davor</b> mit dem Faktor multiplizieren (als ob seit Jahresbeginn).</li><li><b>Neue Ausgaben, Treasury-Käufe:</b> nur ab Datum.</li></ol><p>Zwei Tabellen-Wege führen zum gleichen Ergebnis: Bestandsmethode (Shares × Restatement × Fraction) oder Änderungsmethode.</p>" },
+    { t: "learn", title: "Beispiel Review #9", body: "<table class=tb><tr><th>Shares</th><th>Zeit</th><th>Restate</th><th>Gewichtet</th></tr><tr><td>100,000</td><td>6/12</td><td>×3×1.1</td><td>165,000</td></tr><tr><td>110,000</td><td>2/12</td><td>×3</td><td>55,000</td></tr><tr><td>330,000</td><td>1/12</td><td></td><td>27,500</td></tr><tr><td>380,000</td><td>3/12</td><td></td><td>95,000</td></tr><tr><td></td><td></td><td></td><td><b>342,500</b></td></tr></table>" },
+    { t: "mc", ex: "9.1", q: "Loeb: 600,000 on Jan 1; issued 126,000 May 1; bought 63,000 treasury Sep 1; issued 54,000 Nov 1. Weighted average?", o: ["651,000", "672,000", "693,000", "714,000"], a: 1, x: "600,000 + 126,000×8/12 (84,000) − 63,000×4/12 (21,000) + 54,000×2/12 (9,000) = 672,000." },
+    { t: "num", ex: "9.2", q: "Dingler: 125,000 Jan 1; +250,000 Mar 1; 20% stock dividend May 1; 140,000 bought and retired Aug 1; +200,000 Nov 1. Weighted average?", a: 375000, x: "125,000×1.2×2/12 = 25,000; 375,000×1.2×2/12 = 75,000; 450,000×3/12 = 112,500; 310,000×3/12 = 77,500; 510,000×2/12 = 85,000 → 375,000." },
+    { t: "num", ex: "9.3", q: "Yarrow: 1,000,000 Jan 1; +150,000 Mar 1; 2-for-1 split Jul 1; 600,000 bought and retired Oct 1. Weighted average?", a: 2100000, tol: 2, x: "1,000,000×2×2/12 = 333,333; 1,150,000×2×4/12 = 766,667; 2,300,000×3/12 = 575,000; 1,700,000×3/12 = 425,000 → 2,100,000." },
+    { t: "num", ex: "R9", hot: 1, q: "100,000 shares Jan 1; 10% stock dividend Jul 1; 3-for-1 split Sep 1; 50,000 issued Oct 1. Weighted average?", a: 342500, x: "100,000×3.3×6/12 = 165,000; 110,000×3×2/12 = 55,000; 330,000×1/12 = 27,500; 380,000×3/12 = 95,000 → 342,500." }
+  ]},
+  { title: "Basic EPS", items: [
+    { t: "num", ex: "9.4", q: "Jett: 600,000 shares Jan 1; 900,000 issued Jul 1; income available to common $1,050,000. EPS?", a: 1.00, tol: 0.005, x: "Weighted 600,000 + 450,000 = 1,050,000 → 1.00." },
+    { t: "multi", ex: "R8", hot: 1, q: "Jones: net income $2,950,000; preferred dividends declared $413,000; weighted average 740,000 shares.", parts: [{ l: "Income available to common", a: 2537000 }, { l: "Basic EPS", a: 3.43, tol: 0.005 }], x: "2,950,000 − 413,000 = 2,537,000 / 740,000 = 3.43." },
+    { t: "tf", q: "Dividends on CUMULATIVE preferred shares are subtracted in basic EPS even if they were not declared.", a: true, x: "Ja: cumulative immer abziehen (laufendes Jahr). Non-cumulative nur wenn erklärt." },
+    { t: "num", ex: "9.9a", q: "Gilley: NI $600,000; 200,000 common; 20,000 convertible preferred, dividend $3.00/share paid. Basic EPS?", a: 2.70, tol: 0.005, x: "Preferred div 60,000 → (600,000 − 60,000)/200,000 = 2.70." }
+  ]},
+  { title: "Diluted EPS", items: [
+    { t: "learn", title: "If-converted (Bonds, Preferred)", body: "<p>So tun, als wäre am Jahresanfang (oder bei Ausgabe) gewandelt worden:</p><ul><li><b>Bonds:</b> Zähler + Zinsaufwand × (1 − Steuersatz); Nenner + neue Aktien.</li><li><b>Convertible preferred:</b> Preferred dividend <b>nicht</b> abziehen (wieder addieren); Nenner + Aktien.</li></ul><p>Test: <b>Incremental EPS</b> = Zähler-Plus / Nenner-Plus. Ist es <b>kleiner</b> als Basic → dilutiv → einbeziehen.</p>" },
+    { t: "learn", title: "Treasury-share method (Options, Warrants)", body: "<p>Nur wenn Ø Marktpreis > Ausübungspreis.</p><div class=f>Incremental shares = n − n × Exercise price / Avg market price</div><p>Folie: 5,000 Optionen à $20, Markt $28: Erlös 100,000 / 28 = 3,571 zurückgekauft → +1,429 Aktien. Kein Zähler-Effekt.</p><p><b>Contingently issuable shares:</b> Bedingung erfüllt → im Diluted-Nenner.</p>" },
+    { t: "num", ex: "9.10", q: "Caruso: 500,000 shares; +500,000 Jul 1; options for 150,000 shares at $20; avg market $25. Shares for DILUTED EPS?", a: 780000, x: "Weighted 750,000. Optionen: 150,000 − 150,000×20/25 (120,000) = 30,000 → 780,000." },
+    { t: "multi", ex: "9.5", q: "Ramirez: 400,000 shares; NI $600,000; 5,000 7% $1,000 bonds, each convertible into 20 shares; tax 30%.", parts: [{ l: "Basic EPS", a: 1.50, tol: 0.005 }, { l: "Incremental EPS of the bonds", a: 2.45, tol: 0.005 }, { l: "EPS to report (diluted)", a: 1.50, tol: 0.005 }], x: "Zinsen 5M × 7% = 350,000 × 0.7 = 245,000; Aktien 100,000 → 2.45 > 1.50 → antidilutiv, ignorieren. Diluted = Basic = 1.50." },
+    { t: "mc", ex: "9.7", q: "Hoffman: NI $480,000; 200,000 shares; 7% convertible bonds $2,000,000 → 40,000 shares; tax 40%. Diluted EPS?", o: ["$1.65", "$2.23", "$2.35", "$2.58"], a: 2, x: "Zinsen 140,000 × 0.6 = 84,000. (480,000 + 84,000)/(240,000) = 2.35." },
+    { t: "multi", ex: "9.6", q: "Simonic: NI $280,000; 200,000 shares; 300 6% $1,000 convertible bonds (50 shares each); warrants for 16,000 shares at $20; avg market $32; tax 30%.", parts: [{ l: "Basic EPS", a: 1.40, tol: 0.005 }, { l: "Incremental shares from warrants", a: 6000 }, { l: "Diluted EPS", a: 1.32, tol: 0.006 }], x: "Bonds: 18,000 × 0.7 = 12,600; 15,000 Aktien (0.84 < 1.40 → dilutiv). Warrants: 16,000 − 16,000×20/32 = 6,000. Diluted: 292,600 / 221,000 = 1.32." },
+    { t: "multi", ex: "9.8", q: "Kern: NI $800,000; 500,000 avg shares; 50,000 contingent shares if Goltra's NI ≥ $400,000 (it is $410,000).", parts: [{ l: "Basic EPS", a: 1.60, tol: 0.005 }, { l: "Diluted EPS", a: 1.45, tol: 0.006 }], x: "Bedingung erfüllt → Diluted: 800,000 / 550,000 = 1.45." },
+    { t: "mc", ex: "9.9b", q: "Gilley: NI $600,000; 200,000 common; preferred div $60,000 (convertible into 40,000 shares); $1,000,000 10% bonds (45 shares per $1,000); tax 30%. Diluted EPS?", o: ["$2.14", "$2.25", "$2.35", "$2.46"], a: 2, x: "Preferred: +60,000 / +40,000 (1.50); Bonds: 100,000×0.7 = 70,000 / 45,000 (1.56) → beide < 2.70. (600,000 + 70,000)/(285,000) = 2.35." },
+    { t: "multi", ex: "R6", hot: 1, q: "Eddy 2017: NI $2,100,000. Shares: 700,000 Jan 1; Mar 1 bought 60,000 treasury; Jun 1 2-for-1 split; Nov 1 issued 120,000. 8% cumulative convertible preferred $1,000,000 → 200,000 shares. Options 60,000 at $25, avg market $30.", parts: [{ l: "Weighted-average shares", a: 1320000 }, { l: "Basic EPS", a: 1.53, tol: 0.005 }, { l: "Incremental shares (options)", a: 10000 }, { l: "Diluted EPS", a: 1.37, tol: 0.006 }], x: "700,000×2×2/12 = 233,333; 640,000×2×3/12 = 320,000; 1,280,000×5/12 = 533,333; 1,400,000×2/12 = 233,333 → 1,320,000.<br>Basic: (2,100,000 − 80,000)/1,320,000 = 1.53.<br>Optionen: 60,000 − 60,000×25/30 = 10,000. Preferred: 80,000/200,000 = 0.40 → dilutiv.<br>Diluted: 2,100,000/(1,320,000 + 10,000 + 200,000) = 1.37." },
+    { t: "num", ex: "R7", hot: 1, q: "Net profit 1,000,000; 1,000,000 shares (basic 1.00). Convertible bonds: 100,000 bonds, each block of 10 → 3 shares. Interest on liability component 10,000; related tax 4,000. Diluted EPS?", a: 0.98, tol: 0.006, x: "Neue Aktien: 100,000/10 × 3 = 30,000. Zähler: 1,000,000 + 10,000 − 4,000 = 1,006,000. 1,006,000 / 1,030,000 = 0.98." },
+    { t: "multi", ex: "R23", hot: 1, q: "Kranz: 1,500,000 shares; NI $2,400,000; 20,000 5% $1,000 convertible bonds, each into 30 shares; tax 30%.", parts: [{ l: "Basic EPS", a: 1.60, tol: 0.005 }, { l: "Incremental EPS of bonds", a: 1.17, tol: 0.006 }, { l: "Diluted EPS", a: 1.48, tol: 0.006 }], x: "Zinsen 20M × 5% = 1,000,000 × 0.7 = 700,000; Aktien 600,000 → 1.17 < 1.60 → dilutiv. (2,400,000 + 700,000)/(2,100,000) = 1.48." }
+  ]}
+]},
+// ───────────────────────── U11 ─────────────────────────
+{ id: "u11", title: "Investments", sub: "Fair Value (Trading/Non-trading), Equity Method", prio: "high", color: "#4FC3F7",
+  formulas: [
+    "< 20%: Fair value method. Trading → unrealized gains/losses in Net income; Non-trading → OCI",
+    "Dividenden (FV-Methode) = Dividend revenue",
+    "20–50% (significant influence): Equity method: Investment + Anteil NI − Anteil Dividenden",
+    "> 50%: Consolidation",
+    "Stock dividend des Investees: keine Buchung",
+    "FV Adjustment (Trading, Portfolio): Ziel = Gesamt-FV − Gesamt-Cost; Buchung = Ziel − alter Saldo",
+    "Realized gain = Verkaufserlös (netto Gebühren) − Cost"
+  ],
+  lessons: [
+  { title: "Fair Value Method", items: [
+    { t: "learn", title: "Überblick", body: "<table class=tb><tr><th>Anteil</th><th>Methode</th><th>Unrealized G/L</th></tr><tr><td>< 20%</td><td>Fair value (trading)</td><td>Net income</td></tr><tr><td>< 20%</td><td>Fair value (non-trading)</td><td>OCI</td></tr><tr><td>20–50%</td><td>Equity method</td><td>nicht erfasst</td></tr><tr><td>> 50%</td><td>Consolidation</td><td>–</td></tr></table><p>Debt investments: held-for-collection → amortized cost; sonst Fair value.</p>" },
+    { t: "learn", title: "Holding gain/loss", body: "<p>= Veränderung des Fair value seit letztem Stichtag. Gebucht über <b>Fair Value Adjustment</b>:</p><div class=f>Dr FV Adjustment / Cr Unrealized Holding Gain—Income (trading)</div><p>Realized gain beim Verkauf = Erlös − Cost (bzw. − letzter Buchwert, je nach Methode).</p>" },
+    { t: "multi", ex: "R21", hot: 1, q: "A buys shares for $40,000 (2023). Dividends: 2023 $2,000; 2024 none; 2025 $3,000. FV end: 2023 $39,000; 2024 $45,000; 2025 $44,000. Sold 2026 for $46,000.", parts: [{ l: "Unrealized 2023 (loss negative)", a: -1000 }, { l: "Unrealized 2024", a: 6000 }, { l: "Unrealized 2025", a: -1000 }, { l: "Realized gain on sale (vs cost)", a: 6000 }, { l: "Total dividends received", a: 5000 }], x: "39−40 = −1; 45−39 = +6; 44−45 = −1. Verkauf 46,000 − Cost 40,000 = 6,000 (Summe aller Wertänderungen). + Dividenden 5,000 → Gesamterfolg 11,000." },
+    { t: "multi", ex: "10.4", q: "Ellis: 20,000 shares for $315,000 (non-trading/AFS). FV Dec 31, 2024 $300,000. Sold Dec 3, 2025 at $17/share, commissions $14,000.", parts: [{ l: "Realized gain 2025", a: 11000 }, { l: "Unrealized 2024 (loss negative)", a: -15000 }, { l: "If not sold, FV end 2025 $340,000: unrealized 2025", a: 40000 }], x: "Erlös 340,000 − 14,000 = 326,000 − Cost 315,000 = 11,000. 2024: 300,000 − 315,000 = −15,000 (OCI). 2025: 340,000 − 300,000 = +40,000 (OCI)." },
+    { t: "multi", ex: "10.1", q: "Lopez (trading): unrealized 2022 −25,000; 2023 +10,000; 2024 −30,000. 31/12/25 portfolio: AGH cost 300,000 FV 280,000; DEL cost 210,000 FV 220,000; Pratt cost 115,000 FV 102,000; Norton cost 41,000 FV 42,000.", parts: [{ l: "(a) FV Adjustment balance 31/12/24 (credit = negative)", a: -45000 }, { l: "(b) Total cost 31/12/25", a: 666000 }, { l: "(b) Total fair value 31/12/25", a: 644000 }, { l: "(c) Adjusting entry: unrealized gain (+) / loss (−)", a: 23000 }], x: "(a) −25 + 10 − 30 = −45k (Cr). (b) Cost 666,000; FV 644,000 → Ziel −22,000. (c) Von −45,000 auf −22,000 → Dr FV Adjustment 23,000 / Cr Unrealized Holding Gain—Income 23,000." }
+  ]},
+  { title: "Equity Method", items: [
+    { t: "learn", title: "Equity method (20–50%)", body: "<div class=f>Investment = Cost + %×Net income − %×Dividends</div><p>Investment revenue = %×Net income (Verlust: negativ).</p><p>Dividenden mindern das Investment (keine Erträge!). Stock dividends des Investees: <b>keine</b> Buchung.</p><p>Fair value method: Investment bleibt bei Cost (bzw. FV), Dividenden = Dividend revenue.</p>" },
+    { t: "num", ex: "10.2", q: "Watt: 25% of Sauer for $500,000 (Jan 1, 2024). Sauer: cash dividends $160,000; 5% stock dividend; NI $360,000. Investment balance end 2024?", a: 550000, x: "500,000 + 25%×360,000 (90,000) − 25%×160,000 (40,000) = 550,000. Stock dividend ignorieren." },
+    { t: "num", ex: "R11", hot: 1, q: "Homeland: 30% of Mindhunter for €300,000 (Jan 1, 2016). Mindhunter 2016: cash dividends €100,000; 10% stock dividend; NI €200,000. Investment balance end 2016?", a: 330000, x: "300,000 + 60,000 − 30,000 = 330,000." },
+    { t: "num", ex: "R10", hot: 1, q: "Same Homeland facts. Balance in the investment account at the END OF 2015?", a: 0, x: "Fangfrage (oder Tippfehler): Kauf erst am 1.1.2016 → Ende 2015 kein Investment = 0. Ist 2016 gemeint: 330,000." },
+    { t: "multi", ex: "10.5", q: "Karter: 200 of Flynn's 1,000 shares for $300,000. Flynn: dividends $50,000; earnings $200,000.", parts: [{ l: "Investment, fair value method", a: 300000 }, { l: "Investment, equity method", a: 330000 }], x: "20%. FV (ohne FV-Info): bleibt 300,000. Equity: 300,000 + 40,000 − 10,000 = 330,000." },
+    { t: "multi", ex: "10.6", q: "Stone owns 4,000 of 10,000 Maye shares; beginning balance $240,000. Maye earns $120,000, pays $40,000.", parts: [{ l: "Investment balance Dec 31", a: 272000 }, { l: "Investment revenue", a: 48000 }], x: "40%: 240,000 + 48,000 − 16,000 = 272,000. Revenue 48,000." },
+    { t: "multi", ex: "10.3", q: "Maxey buys 30% of Linden at book value ($800,000 total). Y1: NI 60,000, div 30,000. Y2: NI 30,000, div 40,000. Y3: loss 10,000, div 5,000.", parts: [{ l: "FV method: cumulative dividend revenue Y1–Y3", a: 22500 }, { l: "Equity method: investment balance end Y3", a: 241500 }, { l: "Equity method: cumulative investment revenue", a: 24000 }], x: "Kauf 240,000. Dividenden-Anteil: 9,000 + 12,000 + 1,500 = 22,500.<br>Equity: Y1 +18,000 −9,000; Y2 +9,000 −12,000; Y3 −3,000 −1,500 → 240,000 + 9,000 − 3,000 − 4,500 = 241,500. Revenue 18,000 + 9,000 − 3,000 = 24,000." }
+  ]}
+]},
+// ───────────────────────── U12 ─────────────────────────
+{ id: "u12", title: "Revenue Recognition", sub: "5 Schritte, Percentage-of-Completion, Completed Contract", prio: "high", color: "#7C5CFF",
+  formulas: [
+    "5 Steps: Contract → Performance obligations → Transaction price → Allocate (relative standalone prices) → Recognize when control transfers",
+    "POC (cost-to-cost): % = Costs to date / (Costs to date + Est. costs to complete)",
+    "GP to date = % × Total estimated GP; GP this year = GP to date − GP recognized earlier",
+    "Revenue this year = % × Price − Revenue earlier",
+    "Completed contract: 0 Gewinn bis Fertigstellung, dann alles",
+    "Erwarteter GESAMTVERLUST: sofort vollständig erfassen (beide Methoden)",
+    "Billings/Collections sind für den Gewinn irrelevant!"
+  ],
+  lessons: [
+  { title: "Das 5-Schritte-Modell", items: [
+    { t: "learn", title: "IFRS 15 in 5 Schritten", body: "<ol><li><b>Contract</b> mit Kunden identifizieren</li><li><b>Performance obligations</b> identifizieren (distinct goods/services)</li><li><b>Transaction price</b> bestimmen (inkl. variable consideration, Erwartungswert)</li><li><b>Allocate</b> nach relativen standalone selling prices</li><li><b>Recognize</b> wenn/während Kontrolle übergeht (point in time oder over time)</li></ol><p>Boeing: Flugzeuge + Wartung = 2 performance obligations.</p>" },
+    { t: "order", q: "Order the five steps of revenue recognition.", items: ["Identify the contract", "Identify the performance obligations", "Determine the transaction price", "Allocate the transaction price", "Recognize revenue when obligation is satisfied"], x: "Contract → Obligations → Price → Allocate → Recognize." },
+    { t: "num", q: "Premium beans (standalone $15) and a mug (standalone $5) sold together for $17. Revenue allocated to the beans?", a: 12.75, tol: 0.005, x: "15/20 × 17 = 12.75; Tasse 4.25." },
+    { t: "mc", q: "A performance obligation is satisfied when …", o: ["cash is received", "the customer obtains control", "the invoice is issued", "the contract is signed"], a: 1, x: "Control transfer (Besitz, Eigentum, Risiken & Chancen, Zahlungsanspruch, Abnahme)." },
+    { t: "mc", q: "In a principal–agent arrangement, the agent recognizes revenue equal to …", o: ["the gross sales price", "its commission/fee", "zero", "the cost of goods"], a: 1, x: "Agent arrangiert nur → nur Provision als Revenue." }
+  ]},
+  { title: "Percentage-of-Completion", items: [
+    { t: "learn", title: "POC in 4 Schritten", body: "<ol><li>Total est. cost = Costs to date + Est. costs to complete</li><li>% complete = Costs to date / Total est. cost</li><li>Total est. GP = Price − Total est. cost</li><li>GP this year = % × Total est. GP − GP bereits erfasst</li></ol><p><b>Billings und Collections ignorieren!</b> Sie sind nur Bilanz-Infos (Billings on construction in process).</p>" },
+    { t: "learn", title: "Buchungen", body: "<div class=f>Kosten: Dr Construction in Process / Cr Materials, Cash…<br>Billing: Dr Accounts Receivable / Cr Billings on CIP<br>Gewinn: Dr Construction in Process (GP), Dr Construction Expenses (Cost) / Cr Revenue from LT Contracts</div>" },
+    { t: "num", ex: "11.1", q: "Winsor: price $15,000,000; 2024 costs $7,200,000; est. to complete $4,800,000; billings $6,600,000; collections $3,900,000. POC gross profit 2024?", a: 1800000, x: "Total cost 12M → 60% × GP 3M = 1.8M. Billings/Collections irrelevant." },
+    { t: "mc", ex: "11.3a", q: "Ramos: price $7,200,000; 2024 costs $1,200,000; est. to complete $3,600,000. POC gross profit 2024?", o: ["$450,000", "$600,000", "$1,800,000", "$2,400,000"], a: 1, x: "Total 4.8M → 25%; GP 2.4M × 25% = 600,000." },
+    { t: "multi", ex: "11.5", q: "Garnet: price $5,000,000. 2024 costs $1,650,000; est. to complete $1,350,000. 2025 costs $1,375,000 (completed).", parts: [{ l: "Revenue 2024", a: 2750000 }, { l: "Gross profit 2024", a: 1100000 }, { l: "Gross profit 2025", a: 875000 }], x: "55% × 5M = 2.75M Revenue; GP 2.75M − 1.65M = 1.1M. Final GP: 5M − 3.025M = 1.975M − 1.1M = 875,000." },
+    { t: "je", ex: "11.4c", q: "Grant Construction: price $8,000,000; est. total cost $6,000,000; costs to date $3,600,000. Recognize revenue and gross profit to date (POC).", accts: ["Construction in Process", "Construction Expenses", "Revenue from Long-Term Contracts", "Billings on Construction in Process", "Accounts Receivable"], rows: [["Construction in Process", "D", 1200000], ["Construction Expenses", "D", 3600000], ["Revenue from Long-Term Contracts", "C", 4800000]], x: "60% × 8M = 4.8M Revenue; GP 60% × 2M = 1.2M → in CIP. Billing (b): Dr AR 2,000,000 / Cr Billings on CIP 2,000,000." },
+    { t: "multi", ex: "R4", hot: 1, q: "Parker: contract $5,500,000. 2017 costs $1,950,000, est. to complete $1,300,000. 2018 costs $1,400,000 (done).", parts: [{ l: "POC GP 2017", a: 1350000 }, { l: "POC GP 2018", a: 800000 }, { l: "Completed-contract GP 2017", a: 0 }, { l: "Completed-contract GP 2018", a: 2150000 }], x: "Total est. 3.25M → 60%; GP 2.25M × 60% = 1.35M. Final cost 3.35M → GP 2.15M − 1.35M = 800,000. CC: alles 2018 = 2.15M." },
+    { t: "multi", ex: "11.6", q: "Nance: price $6,000,000. Costs to date: 2023 $1,500,000; 2024 $2,640,000; 2025 $4,600,000. Est. to complete: 2023 $2,500,000; 2024 $1,760,000; 2025 0.", parts: [{ l: "POC 2023", a: 750000 }, { l: "POC 2024", a: 210000 }, { l: "POC 2025", a: 440000 }, { l: "CC 2025", a: 1400000 }], x: "2023: 1.5/4.0 = 37.5% × 2.0M = 750,000.<br>2024: 2.64/4.4 = 60% × 1.6M = 960,000 − 750,000 = 210,000.<br>2025: 1.4M − 960,000 = 440,000. CC: 0, 0, 1,400,000." },
+    { t: "multi", ex: "R5", hot: 1, q: "Handmade: price €14,000,000. Costs incurred: 2020 3,200,000; 2021 3,500,000; 2022 4,000,000. Est. to complete: 2020 6,800,000; 2021 3,800,000.", parts: [{ l: "POC 2020", a: 1280000 }, { l: "POC 2021", a: 953333, tol: 2 }, { l: "POC 2022", a: 1066667, tol: 2 }, { l: "CC 2022", a: 3300000 }], x: "Achtung: Kosten pro Jahr, nicht kumuliert!<br>2020: 3.2/10.0 = 32% × 4.0M = 1,280,000.<br>2021: Kosten bisher 6.7M; Total 10.5M → 63.81% × 3.5M = 2,233,333 − 1,280,000 = 953,333.<br>2022: Total 10.7M → GP 3.3M − 2,233,333 = 1,066,667. CC: 2022 = 3.3M." }
+  ]},
+  { title: "Completed Contract & Verluste", items: [
+    { t: "learn", title: "Completed-contract", body: "<p>Kein Gewinn bis zur Fertigstellung, dann der gesamte Gewinn (Kosten tatsächlich).</p><p><b>Verlustverträge:</b> Wenn Total est. cost > Price, wird der <b>gesamte erwartete Verlust sofort</b> erfasst, egal welche Methode. Bei POC zusätzlich früher erfasste Gewinne zurückdrehen.</p>" },
+    { t: "num", ex: "11.2", q: "Kirby (completed-contract): price $5,600,000; costs to date $2,560,000; est. to complete $3,280,000. Gross profit (loss) recognized 2024? (loss as negative)", a: -240000, x: "Total est. cost 5.84M > 5.6M → erwarteter Verlust 240,000 sofort erfassen, auch bei CC." },
+    { t: "mc", ex: "11.3b", q: "Ramos (completed-contract): price $7,200,000; total actual costs $1,200,000 + $3,675,000. GP recognized in 2025?", o: ["$900,000", "$1,350,000", "$2,325,000", "$7,200,000"], a: 2, x: "7.2M − 4.875M = 2.325M, alles im Fertigstellungsjahr." },
+    { t: "multi", ex: "R3", hot: 1, q: "Ponce (completed-contract, 2018). X: price 260,000; cost to date 182,000; est. to complete 63,000. Y: price 330,000; cost 100,000; est. 247,000. Z: price 233,000; cost 158,000; completed.", parts: [{ l: "Contract X", a: 0 }, { l: "Contract Y (loss negative)", a: -17000 }, { l: "Contract Z", a: 75000 }], x: "X: Gewinn 15,000 erwartet, aber nicht fertig → 0. Y: Total 347,000 > 330,000 → Verlust 17,000 sofort. Z: fertig → 233,000 − 158,000 = 75,000. Summe 58,000." },
+    { t: "multi", ex: "R5", hot: 1, q: "Handmade (€14M) under completed-contract: GP for 2020 / 2021 / 2022?", parts: [{ l: "2020", a: 0 }, { l: "2021", a: 0 }, { l: "2022", a: 3300000 }], x: "Erst bei Fertigstellung: 14.0M − 10.7M = 3.3M." }
+  ]}
+]}
+];
+
+</script>
+<script>
+"use strict";
+const KEY = "ifr.v1";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => {
+  if (typeof n !== "number") return String(n);
+  const a = Math.abs(n), d = a < 100 && a % 1 ? 2 : 0;
+  const s = a.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: 2 });
+  return n < 0 ? "(" + s + ")" : s;
+};
+const todayStr = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const MAXH = 5, HREGEN = 30 * 60e3;
+const SRS_INT = [10 * 60e3, 864e5, 2 * 864e5, 4 * 864e5, 7 * 864e5];
+
+// ── State ──
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
+  return Object.assign({ xp: 0, streak: 0, lastDay: null, dayXp: {}, hearts: MAXH, hTs: Date.now(), done: {}, srs: {}, ok: 0, bad: 0, written: {}, sound: true, exams: [] }, s);
+}
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function regen() {
+  if (S.hearts >= MAXH) { S.hTs = Date.now(); return; }
+  const n = Math.floor((Date.now() - S.hTs) / HREGEN);
+  if (n > 0) { S.hearts = Math.min(MAXH, S.hearts + n); S.hTs += n * HREGEN; }
+}
+function addXp(n) {
+  const t = todayStr(), y = todayStr(new Date(Date.now() - 864e5));
+  if (S.lastDay !== t) { S.streak = S.lastDay === y ? S.streak + 1 : 1; S.lastDay = t; }
+  S.xp += n; S.dayXp[t] = (S.dayXp[t] || 0) + n;
+}
+
+// ── Index ──
+const ITEMS = {}, LESSONS = [];
+UNITS.forEach(u => u.lessons.forEach((l, li) => {
+  l.key = u.id + "." + li; l.unit = u; l.idx = li; LESSONS.push(l);
+  l.items.forEach((it, ii) => { it.id = l.key + "." + ii; it.unit = u; it.lesson = l; ITEMS[it.id] = it; });
+}));
+const graded = it => it.t !== "learn";
+const unitById = id => UNITS.find(u => u.id === id);
+const lessonDone = l => !!S.done[l.key];
+const unitProgress = u => u.lessons.filter(lessonDone).length / u.lessons.length;
+const ICONS = { u0: "⚖️", u1: "🏛️", u2: "📈", u3: "🧾", u4: "🏗️", u5: "📉", u6: "💡", u7: "💳", u8: "🛡️", u9: "🏦", u10: "➗", u11: "📊", u12: "🧱" };
+const LICON = ["📘", "✏️", "🎯", "🏆"];
+
+function planIndex() {
+  const d0 = new Date("2026-12-11T00:00:00"), n = Math.floor((new Date() - d0) / 864e5);
+  return Math.max(0, Math.min(PLAN.length - 1, n));
+}
+function nextLesson() {
+  const p = PLAN[planIndex()];
+  for (const uid of p.units) { const u = unitById(uid); if (u) for (const l of u.lessons) if (!lessonDone(l)) return l; }
+  return LESSONS.find(l => !lessonDone(l)) || null;
+}
+function daysLeft() { return Math.max(0, Math.ceil((new Date(EXAM_DATE) - new Date()) / 864e5)); }
+function dueItems() { const now = Date.now(); return Object.entries(S.srs).filter(([id, r]) => ITEMS[id] && r.due <= now).sort((a, b) => a[1].b - b[1].b || a[1].due - b[1].due).map(([id]) => ITEMS[id]); }
+function weakCount() { return Object.values(S.srs).filter(r => r.b <= 1).length; }
+
+// ── Sound ──
+let AC;
+function beep(ok) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = ok ? [660, 880] : [220, 180];
+    notes.forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = ok ? "sine" : "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, AC.currentTime + i * .09);
+      g.gain.exponentialRampToValueAtTime(.18, AC.currentTime + i * .09 + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + i * .09 + .16);
+      o.connect(g).connect(AC.destination); o.start(AC.currentTime + i * .09); o.stop(AC.currentTime + i * .09 + .18);
+    });
+  } catch (e) { }
+}
+
+// ── Number parsing: returns candidate interpretations ──
+function parseNum(raw) {
+  if (raw == null) return [];
+  let s = String(raw).trim().toLowerCase().replace(/[\s$€£'’%]/g, "").replace(/−/g, "-");
+  if (!s) return [];
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (s.startsWith("-")) { neg = !neg; s = s.slice(1); }
+  if (s.startsWith("+")) s = s.slice(1);
+  let mult = 1;
+  if (/(m|mio|mn)$/.test(s)) { mult = 1e6; s = s.replace(/(mio|mn|m)$/, ""); }
+  else if (/k$/.test(s)) { mult = 1e3; s = s.slice(0, -1); }
+  const c = new Set();
+  const tryAdd = t => { if (/^\d*\.?\d+$/.test(t) || /^\d+\.$/.test(t)) c.add(parseFloat(t) * mult * (neg ? -1 : 1)); };
+  tryAdd(s.replace(/,/g, ""));                       // 1,200,000.5
+  tryAdd(s.replace(/\./g, "").replace(",", "."));    // 1.200.000,5 (DE)
+  if (/^\d+,\d+$/.test(s)) tryAdd(s.replace(",", ".")); // 1,53
+  return [...c].filter(x => isFinite(x));
+}
+function tolFor(a, t) { return t != null ? t : (Math.abs(a) < 10 ? 0.011 : Math.max(1, Math.abs(a) * 0.0005)); }
+function numOk(raw, a, alt, tol) {
+  const cands = parseNum(raw), targets = [a].concat(alt || []);
+  return cands.some(v => targets.some(x => Math.abs(v - x) <= tolFor(x, tol)));
+}
+
+// ── Item renderers ──
+const R = {};
+R.learn = {
+  html: it => `<div class="glass card learn"><h2>${esc(it.title)}</h2><div class="body">${it.body}</div></div>`,
+  ready: () => true, check: () => ({ ok: true })
+};
+R.mc = {
+  html: it => `<div class="q">${esc(it.q)}</div>` + it.o.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join(""),
+  bind: (it, el, st) => $$(".opt", el).forEach(b => b.onclick = () => { if (st.locked) return; $$(".opt", el).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); st.v = +b.dataset.i; updReady(); }),
+  ready: (it, st) => st.v != null,
+  check: (it, st, el) => { const ok = st.v === it.a; $$(".opt", el).forEach((b, i) => { if (i === it.a) b.classList.add("right"); else if (i === st.v) b.classList.add("wrong"); }); return { ok, sol: it.o[it.a] }; }
+};
+R.tf = {
+  html: it => `<div class="q">${esc(it.q)}</div><div class="tfrow"><button class="opt" data-v="1">✓ True</button><button class="opt" data-v="0">✗ False</button></div>`,
+  bind: (it, el, st) => $$(".opt", el).forEach(b => b.onclick = () => { if (st.locked) return; $$(".opt", el).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); st.v = b.dataset.v === "1"; updReady(); }),
+  ready: (it, st) => st.v != null,
+  check: (it, st, el) => { const ok = st.v === it.a; $$(".opt", el).forEach(b => { const v = b.dataset.v === "1"; if (v === it.a) b.classList.add("right"); else if (v === st.v) b.classList.add("wrong"); }); return { ok, sol: it.a ? "True" : "False" }; }
+};
+R.num = {
+  html: it => `<div class="q">${esc(it.q)}</div><input class="inp" inputmode="decimal" autocomplete="off" placeholder="Antwort${it.unit ? " in " + it.unit : ""} …">
+    <div class="sub small" style="margin:8px 4px">Verlust/negativ mit Minus oder (Klammern). 1.2m und 1,200,000 gehen auch.</div>`,
+  bind: (it, el, st) => { const i = $(".inp", el); i.oninput = () => { st.v = i.value; updReady(); }; i.onkeydown = e => { if (e.key === "Enter") $("#checkBtn")?.click(); }; },
+  ready: (it, st) => parseNum(st.v).length > 0,
+  check: (it, st, el) => { const ok = numOk(st.v, it.a, it.alt, it.tol); const i = $(".inp", el); i.classList.add(ok ? "right" : "wrong"); i.disabled = true; return { ok, sol: fmt(it.a) + (it.unit || "") }; }
+};
+R.multi = {
+  html: it => `<div class="q">${esc(it.q)}</div>` + it.parts.map((p, i) => `<div class="part"><label>${esc(p.l)}</label><input class="inp" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="…"></div>`).join(""),
+  bind: (it, el, st) => { st.v = it.parts.map(() => ""); $$(".inp", el).forEach(i => { i.oninput = () => { st.v[+i.dataset.i] = i.value; updReady(); }; i.onkeydown = e => { if (e.key === "Enter") { const n = $$(".inp", el)[+i.dataset.i + 1]; n ? n.focus() : $("#checkBtn")?.click(); } }; }); },
+  ready: (it, st) => st.v.every(v => parseNum(v).length > 0),
+  check: (it, st, el) => {
+    let all = true;
+    $$(".inp", el).forEach((i, k) => {
+      const p = it.parts[k], ok = numOk(st.v[k], p.a, p.alt, p.tol); all = all && ok;
+      i.classList.add(ok ? "right" : "wrong"); i.disabled = true;
+      if (!ok) i.insertAdjacentHTML("afterend", `<div class="sol">Lösung: ${fmt(p.a)}${p.alt ? " (alt.: " + p.alt.map(fmt).join(", ") + ")" : ""}</div>`);
+    });
+    return { ok: all, partial: true };
+  }
+};
+R.cls = {
+  html: it => `<div class="q">${esc(it.q)}</div>` + it.items.map((x, i) => `<div class="clsitem" data-i="${i}"><div class="t">${esc(x[0])}</div><div class="chips">${it.cats.map((c, k) => `<button data-k="${k}">${esc(c)}</button>`).join("")}</div></div>`).join(""),
+  bind: (it, el, st) => { st.v = it.items.map(() => null); $$(".clsitem", el).forEach(row => $$("button", row).forEach(b => b.onclick = () => { if (st.locked) return; $$("button", row).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); st.v[+row.dataset.i] = +b.dataset.k; updReady(); })); },
+  ready: (it, st) => st.v.every(v => v != null),
+  check: (it, st, el) => {
+    let all = true;
+    $$(".clsitem", el).forEach((row, i) => { const ok = st.v[i] === it.items[i][1]; all = all && ok; row.classList.add(ok ? "right" : "wrong"); if (!ok) $$("button", row)[it.items[i][1]].classList.add("ans"); });
+    return { ok: all, partial: true };
+  }
+};
+R.order = {
+  html: it => `<div class="q">${esc(it.q)}</div><div class="sub small" style="margin:-6px 0 10px">Tippe in der richtigen Reihenfolge.</div><div class="ordans"></div><div class="ordpool"></div>`,
+  bind: (it, el, st) => {
+    st.pool = it.items.map((x, i) => i).sort(() => Math.random() - .5); st.v = [];
+    const draw = () => {
+      $(".ordans", el).innerHTML = st.v.map((i, k) => `<button class="ordbtn" data-i="${i}"><span class="n">${k + 1}</span>${esc(it.items[i])}</button>`).join("") || `<div class="sub small" style="padding:6px">…</div>`;
+      $(".ordpool", el).innerHTML = st.pool.filter(i => !st.v.includes(i)).map(i => `<button class="ordbtn" data-i="${i}">${esc(it.items[i])}</button>`).join("");
+      $$(".ordans .ordbtn", el).forEach(b => b.onclick = () => { if (st.locked) return; st.v = st.v.filter(x => x !== +b.dataset.i); draw(); updReady(); });
+      $$(".ordpool .ordbtn", el).forEach(b => b.onclick = () => { if (st.locked) return; st.v.push(+b.dataset.i); draw(); updReady(); });
+    };
+    draw();
+  },
+  ready: (it, st) => st.v.length === it.items.length,
+  check: (it, st, el) => { const ok = st.v.every((v, k) => v === k); if (!ok) $(".ordpool", el).innerHTML = `<div class="jsol">${it.items.map((x, k) => `<div>${k + 1}. ${esc(x)}</div>`).join("")}</div>`; return { ok }; }
+};
+R.je = {
+  html: it => `<div class="q">${esc(it.q)}</div><div class="sub small" style="margin:-6px 0 6px">Konto wählen · Dr/Cr tippen · Betrag eingeben</div><div class="jrows"></div><button class="addrow">＋ Zeile</button>`,
+  bind: (it, el, st) => {
+    const accts = [...new Set(it.accts)].sort();
+    st.v = [{ a: "", s: "D", m: "" }, { a: "", s: "C", m: "" }];
+    const draw = () => {
+      $(".jrows", el).innerHTML = st.v.map((r, k) => `<div class="jrow" data-k="${k}">
+        <select><option value="">Konto …</option>${accts.map(a => `<option ${a === r.a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>
+        <button class="drcr ${r.s === "D" ? "d" : "c"}">${r.s === "D" ? "Dr" : "Cr"}</button>
+        <input inputmode="decimal" value="${esc(r.m)}" placeholder="0">
+        <button class="rm">✕</button></div>`).join("");
+      $$(".jrow", el).forEach(row => {
+        const k = +row.dataset.k, r = st.v[k];
+        $("select", row).onchange = e => { r.a = e.target.value; updReady(); };
+        $(".drcr", row).onclick = () => { if (st.locked) return; r.s = r.s === "D" ? "C" : "D"; draw(); };
+        $("input", row).oninput = e => { r.m = e.target.value; updReady(); };
+        $(".rm", row).onclick = () => { if (st.locked || st.v.length <= 1) return; st.v.splice(k, 1); draw(); updReady(); };
+      });
+    };
+    draw();
+    $(".addrow", el).onclick = () => { if (st.locked) return; st.v.push({ a: "", s: st.v.length % 2 ? "C" : "D", m: "" }); draw(); updReady(); };
+  },
+  ready: (it, st) => st.v.length >= 2 && st.v.every(r => r.a && parseNum(r.m).length),
+  check: (it, st, el) => {
+    const match = sol => {
+      if (sol.length !== st.v.length) return false;
+      const used = new Set();
+      return st.v.every(r => { const k = sol.findIndex((x, i) => !used.has(i) && x[0] === r.a && x[1] === r.s && numOk(r.m, x[2], null, 1)); if (k < 0) return false; used.add(k); return true; });
+    };
+    const ok = match(it.rows) || (it.alt || []).some(match);
+    $$("select,input,button", $(".jrows", el)).forEach(x => x.disabled = true); $(".addrow", el).remove();
+    el.insertAdjacentHTML("beforeend", jeSol(it.rows));
+    return { ok };
+  }
+};
+function jeSol(rows) {
+  return `<div class="jsol">${rows.filter(r => r[1] === "D").map(r => `<div><span>Dr ${esc(r[0])}</span><b>${fmt(r[2])}</b></div>`).join("")}${rows.filter(r => r[1] === "C").map(r => `<div class="cr"><span>Cr ${esc(r[0])}</span><b>${fmt(r[2])}</b></div>`).join("")}</div>`;
+}
+
+// ── App shell ──
+let TAB = "learn", P = null;
+const app = () => $("#app");
+function render() {
+  regen(); save();
+  const views = { learn: viewLearn, plan: viewPlan, practice: viewPractice, formulas: viewFormulas };
+  app().innerHTML = topBar() + views[TAB]();
+  $("#tabs").innerHTML = [["learn", "🗺️", "Lernpfad"], ["practice", "🎯", "Üben"], ["plan", "🧭", "Strategie"], ["formulas", "📐", "Formeln"]]
+    .map(([k, i, l]) => `<button class="${TAB === k ? "on" : ""}" data-t="${k}"><b>${i}</b>${l}</button>`).join("");
+  $$("#tabs button").forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); scrollTo(0, 0); });
+  bindView();
+}
+function topBar() {
+  const dl = daysLeft();
+  return `<div class="top glass strong"><span class="chip">⏳ ${dl} <small>${dl === 1 ? "Tag" : "Tage"}</small></span><span class="chip">🔥 ${S.streak}</span><span class="chip">⚡ ${S.xp}</span><span class="chip" style="color:#ff5a6e">❤️ ${S.hearts}</span></div>`;
+}
+function viewLearn() {
+  const nl = nextLesson(), p = PLAN[planIndex()], due = dueItems().length;
+  const todayUnits = p.units.map(unitById).filter(Boolean);
+  const tp = todayUnits.length ? todayUnits.reduce((s, u) => s + unitProgress(u), 0) / todayUnits.length : 0;
+  let h = `<div class="glass today"><div class="row"><div class="grow"><div class="sub">Heute · ${esc(p.day)}</div>
+    <h2 style="margin:4px 0">${todayUnits.length ? todayUnits.map(u => esc(u.title)).join(" + ") : "Probeklausur & Wiederholung"}</h2>
+    <div class="sub">${esc(p.note)}</div></div></div>
+    ${todayUnits.length ? `<div class="pbar" style="margin:14px 0 4px"><i style="width:${Math.round(tp * 100)}%"></i></div><div class="sub small">${Math.round(tp * 100)}% vom Tagesziel</div>` : ""}
+    <div class="row" style="margin-top:14px;gap:8px">
+      ${nl ? `<button class="btn primary" style="--c:${nl.unit.color}" data-go="${nl.key}">▶ ${esc(nl.title)}</button>` : `<button class="btn primary" data-exam="1">🎓 Probeklausur</button>`}
+      ${due ? `<button class="btn" style="width:auto" data-review="1">🔁 ${due}</button>` : ""}
+    </div></div>`;
+  UNITS.forEach(u => {
+    const pr = unitProgress(u);
+    h += `<div class="unit"><div class="uhead" style="--c:${u.color}"><div class="grow"><div class="row" style="gap:8px;margin-bottom:4px">
+      <span class="badge ${u.prio === "high" ? "hot" : ""}">${{ high: "🔥 Klausur-Hot", med: "Mittel", low: "Schnell", base: "Basis" }[u.prio]}</span>
+      <span class="badge">${Math.round(pr * 100)}%</span></div><h2>${ICONS[u.id] || ""} ${esc(u.title)}</h2><div class="sub">${esc(u.sub)}</div></div>
+      <button class="iconbtn" data-fc="${u.id}" title="Formelkarte">📐</button></div><div class="path">`;
+    u.lessons.forEach((l, i) => {
+      const d = S.done[l.key], x = Math.round(Math.sin(i * 1.3) * 70), isNext = nl && nl.key === l.key;
+      const exN = l.items.filter(t => t.ex).length;
+      h += `<button class="node ${d ? "done" : ""} ${isNext ? "next" : ""}" style="--c:${u.color};transform:translateX(${x}px)" data-go="${l.key}">
+        ${isNext ? `<span class="startpop">START</span>` : ""}<span class="disc">${d ? "✓" : (exN >= l.items.length / 2 ? "🎯" : LICON[Math.min(i, 3)])}</span>
+        <span class="stars">${d ? "★".repeat(d.stars) + "☆".repeat(3 - d.stars) : ""}</span><span class="lbl">${esc(l.title)}</span></button>`;
+    });
+    h += `</div></div>`;
+  });
+  h += `<div class="glass card" style="text-align:center"><h2>🎓 Probeklausur</h2><div class="sub">Gemischte Original-Aufgaben, Timer, Auswertung am Ende.</div><button class="btn primary" style="margin-top:12px" data-exam="1">Starten</button></div>`;
+  return h;
+}
+function viewPractice() {
+  const due = dueItems(), seen = Object.keys(S.srs).length;
+  const exN = Object.values(ITEMS).filter(it => it.ex).length;
+  let h = `<h1>Üben</h1>
+  <div class="glass card"><h2>🔁 Fehlerkiste & Wiederholung</h2><div class="sub">Spaced Repetition: Falsches kommt nach 10 Min. wieder, Richtiges nach 1, 2, 4, 7 Tagen.</div>
+    <div class="stat"><div><b>${due.length}</b><span>fällig</span></div><div><b>${weakCount()}</b><span>wackelig</span></div><div><b>${seen}</b><span>gesehen</span></div></div>
+    <button class="btn primary" data-review="1" ${due.length ? "" : "disabled"}>${due.length ? "Fällige wiederholen" : nextDueTxt()}</button>
+    <button class="btn" style="margin-top:10px" data-mix="1">🎲 Gemischtes Training (Hot-Themen)</button></div>
+  <div class="glass card"><h2>🎓 Probeklausur</h2><div class="sub">${exN} Original-Aufgaben aus Übungsblatt und Review-Blatt Dez. 2026. Keine Hinweise, Lösung erst am Ende.</div>
+    <div class="sub small" style="margin:12px 0 6px">Anzahl Aufgaben</div><div class="seg" id="exN">${[10, 15, 25].map(n => `<button class="${n === 15 ? "on" : ""}" data-n="${n}">${n}</button>`).join("")}</div>
+    <div class="sub small" style="margin:12px 0 6px">Quelle</div><div class="seg" id="exS"><button class="on" data-s="all">Alles</button><button data-s="hot">Nur Review 🔥</button><button data-s="done">Nur Gelerntes</button></div>
+    <button class="btn primary" style="margin-top:14px" data-exam="2">Klausur starten</button></div>`;
+  if (S.exams.length) h += `<div class="glass card"><h2>Verlauf</h2><div class="list">${S.exams.slice(-6).reverse().map(e => `<div class="li"><span class="dot" style="background:${e.p >= 70 ? "var(--ok)" : e.p >= 50 ? "var(--gold)" : "var(--bad)"}"></span><div class="grow">${e.d}</div><b>${e.p}%</b><span class="sub">${e.n} Aufg.</span></div>`).join("")}</div></div>`;
+  h += `<div class="glass card"><h2>Pro Thema</h2><div class="list">${UNITS.map(u => {
+    const ids = Object.keys(S.srs).filter(id => id.startsWith(u.id + "."));
+    const strong = ids.filter(id => S.srs[id].b >= 2).length;
+    return `<div class="li"><span class="dot" style="background:${u.color}"></span><div class="grow">${esc(u.title)}<div class="pbar" style="margin-top:6px;height:6px;--c:${u.color}"><i style="width:${Math.round(unitProgress(u) * 100)}%"></i></div></div><span class="sub small">${strong}/${ids.length} sicher</span><button class="iconbtn" style="background:var(--glass2);color:var(--txt);width:36px;height:36px" data-drill="${u.id}">▶</button></div>`;
+  }).join("")}</div></div>
+  <div class="glass card"><div class="row"><div class="grow"><b>Sound</b><div class="sub small">Feedback-Töne</div></div><button class="btn" style="width:auto" id="snd">${S.sound ? "An" : "Aus"}</button></div>
+  <button class="btn" style="margin-top:12px;color:var(--bad)" id="reset">Fortschritt zurücksetzen</button></div>`;
+  return h;
+}
+function nextDueTxt() {
+  const ts = Object.values(S.srs).map(r => r.due).filter(t => t > Date.now());
+  if (!ts.length) return "Nichts fällig 🎉";
+  const m = Math.round((Math.min(...ts) - Date.now()) / 60e3);
+  return "Nächste in " + (m < 60 ? m + " Min." : m < 1440 ? Math.round(m / 60) + " Std." : Math.round(m / 1440) + " T.");
+}
+function viewPlan() {
+  const pi = planIndex();
+  return `<h1>Strategie</h1>
+  <div class="glass card"><h2>Wie du in 7 Tagen durchkommst</h2><div class="body">
+    <p><b>1. Prioritäten aus dem Review-Blatt.</b> Das Review-Blatt vom Dezember ist das stärkste Signal für die Klausur: EPS (6 Aufgaben), Long-term contracts (3), Provisions/Coupons/Premiums (3), Receivables (2), Equity (4), Investments (3), Intangibles (3). Diese Units sind 🔥 markiert und bekommen die meiste Zeit. Framework, Bilanz und GuV bringen schnelle MC-Punkte und werden kurz gehalten.</p>
+    <p><b>2. Erst Soll/Haben.</b> Fast jede Aufgabe ist am Ende eine Buchung oder eine Kontoabstimmung (Allowance, Treasury, Warranty Liability). Der Crashkurs am Anfang spart dir später Zeit.</p>
+    <p><b>3. Jede Lektion: verstehen → selbst rechnen → Fehler wiederholen.</b> Kurze Konzeptkarte, dann sofort aktiver Abruf. Falsche Aufgaben kommen am Ende der Lektion nochmal und landen in der Fehlerkiste.</p>
+    <p><b>4. Spaced Repetition.</b> Jeden Tag zuerst die fälligen Wiederholungen (🔁), dann das neue Thema. So bleibt Montag noch da, wenn Donnerstag die Probeklausur kommt.</p>
+    <p><b>5. Von Hand schreiben.</b> Nach jeder Unit die 📐 Formelkarte einmal von Hand abschreiben und abhaken. Am Donnerstag alle Karten auf ein Blatt.</p>
+    <p><b>6. Probeklausur unter Zeitdruck.</b> Ab Mittwoch: gemischte Original-Aufgaben ohne Hinweise. Ziel: über 70%.</p>
+  </div></div>
+  <div class="glass card"><h2>Tagesplan bis 18.12.</h2>${PLAN.map((p, i) => {
+    const us = p.units.map(unitById).filter(Boolean), pr = us.length ? Math.round(us.reduce((s, u) => s + unitProgress(u), 0) / us.length * 100) : null;
+    return `<div class="dayrow ${i === pi ? "now" : ""}"><div class="d">${esc(p.day)}</div><div class="grow"><b>${us.length ? us.map(u => esc(u.title)).join(", ") : "Probeklausur"}</b><div class="sub small">${esc(p.note)}</div></div><div class="sub">${pr != null ? pr + "%" : ""}</div></div>`;
+  }).join("")}<div class="dayrow"><div class="d">Fr 18.12.</div><div class="grow"><b>Klausur 💪</b><div class="sub small">Morgens nur Formelblatt durchlesen, nichts Neues mehr.</div></div></div></div>
+  <div class="glass card"><h2>Klausur-Fallen</h2><div class="body"><ul>
+    <li>Billings und Collections sind für den Gewinn bei Contracts egal.</li>
+    <li>Erwarteter Gesamtverlust bei Contracts: sofort voll erfassen, auch bei Completed contract.</li>
+    <li>Cumulative preferred dividends immer von NI abziehen; bei convertible preferred für Diluted wieder dazu.</li>
+    <li>Stock split/dividend rückwirkend im Weighted average; Treasury-Kauf nicht.</li>
+    <li>Allowance: % of receivables → Ziel-Saldo; % of sales → Aufwand direkt.</li>
+    <li>Equity method: Dividenden mindern das Investment, Stock dividends ignorieren.</li>
+    <li>Trademarks und Goodwill nicht amortisieren.</li>
+    <li>Freight-out = Selling expense, nicht Abzug vom Umsatz.</li>
+    <li>Zinsaktivierung: niedrigeren Wert aus Avoidable und Actual nehmen.</li>
+  </ul></div></div>`;
+}
+function viewFormulas() {
+  return `<h1>Formelblatt</h1><div class="sub" style="margin:0 4px 6px">Abhaken, wenn du die Karte von Hand geschrieben hast.</div>` + UNITS.map(u => `
+    <details class="glass card" style="--c:${u.color}"><summary><span class="dot" style="background:${u.color}"></span><span class="grow">${esc(u.title)}</span>${S.written[u.id] ? "✍️" : ""}</summary>
+    <div style="margin-top:10px">${u.formulas.map(f => `<div class="formula">${esc(f)}</div>`).join("")}</div>
+    <label class="check"><input type="checkbox" data-w="${u.id}" ${S.written[u.id] ? "checked" : ""}> Von Hand geschrieben</label></details>`).join("");
+}
+function bindView() {
+  $$("[data-go]").forEach(b => b.onclick = () => startLesson(b.dataset.go));
+  $$("[data-review]").forEach(b => b.onclick = () => startReview());
+  $$("[data-mix]").forEach(b => b.onclick = () => startMix());
+  $$("[data-drill]").forEach(b => b.onclick = () => startDrill(b.dataset.drill));
+  $$("[data-exam]").forEach(b => b.onclick = () => {
+    if (b.dataset.exam === "1") { TAB = "practice"; render(); scrollTo(0, 0); return; }
+    startExam(+($("#exN .on")?.dataset.n || 15), $("#exS .on")?.dataset.s || "all");
+  });
+  $$("[data-fc]").forEach(b => b.onclick = () => showFormulaCard(unitById(b.dataset.fc)));
+  $$(".seg").forEach(sg => $$("button", sg).forEach(b => b.onclick = () => { $$("button", sg).forEach(x => x.classList.remove("on")); b.classList.add("on"); }));
+  $$("[data-w]").forEach(c => c.onchange = () => { S.written[c.dataset.w] = c.checked; if (c.checked) addXp(15); save(); });
+  const snd = $("#snd"); if (snd) snd.onclick = () => { S.sound = !S.sound; save(); render(); };
+  const rs = $("#reset"); if (rs) rs.onclick = () => ask("Wirklich den gesamten Fortschritt löschen?", "Löschen", () => { try { localStorage.removeItem(KEY); } catch (e) { } S = load(); render(); });
+}
+function showFormulaCard(u) {
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="glass strong" style="--c:${u.color}"><h2>📐 ${esc(u.title)}</h2>${u.formulas.map(f => `<div class="formula">${esc(f)}</div>`).join("")}
+    <label class="check"><input type="checkbox" ${S.written[u.id] ? "checked" : ""}> Von Hand geschrieben ✍️</label><button class="btn primary" style="margin-top:14px;--c:${u.color}">Schließen</button></div>`;
+  document.body.appendChild(m);
+  $("input", m).onchange = e => { S.written[u.id] = e.target.checked; if (e.target.checked) addXp(15); save(); };
+  $("button", m).onclick = () => { m.remove(); render(); };
+  m.onclick = e => { if (e.target === m) { m.remove(); render(); } };
+}
+
+// ── Sessions ──
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startLesson(key) {
+  const l = LESSONS.find(x => x.key === key);
+  startSession(l.items, "lesson", { lesson: l, unit: l.unit, title: l.title });
+}
+function startReview() {
+  const it = dueItems().slice(0, 12);
+  if (!it.length) return startMix();
+  startSession(it, "review", { title: "Wiederholung", color: "#7c8cff" });
+}
+function startMix() {
+  const pool = Object.values(ITEMS).filter(graded);
+  const w = it => (it.hot ? 4 : it.unit.prio === "high" ? 3 : it.unit.prio === "med" ? 2 : 1) * (S.srs[it.id] && S.srs[it.id].b >= 3 ? .3 : 1);
+  const pick = []; const p = [...pool];
+  while (pick.length < 12 && p.length) { const tot = p.reduce((s, x) => s + w(x), 0); let r = Math.random() * tot, k = 0; while ((r -= w(p[k])) > 0) k++; pick.push(p.splice(k, 1)[0]); }
+  startSession(pick, "review", { title: "Gemischtes Training", color: "#ff8a3c" });
+}
+function startDrill(uid) {
+  const u = unitById(uid);
+  startSession(shuffle(u.lessons.flatMap(l => l.items).filter(graded)).slice(0, 12), "review", { title: u.title + " Drill", unit: u });
+}
+function startExam(n, src) {
+  let pool = Object.values(ITEMS).filter(it => it.ex);
+  if (src === "hot") pool = pool.filter(it => it.hot);
+  if (src === "done") { const d = pool.filter(it => lessonDone(it.lesson)); if (d.length >= 5) pool = d; }
+  // spread across units
+  const byU = {}; shuffle(pool).forEach(it => (byU[it.unit.id] = byU[it.unit.id] || []).push(it));
+  const pick = []; let keys = Object.keys(byU);
+  while (pick.length < n && keys.length) { keys = shuffle(keys); for (const k of keys) { if (pick.length >= n) break; const x = byU[k].shift(); if (x) pick.push(x); } keys = keys.filter(k => byU[k].length); }
+  startSession(pick, "exam", { title: "Probeklausur", color: "#7c8cff" });
+}
+function startSession(items, mode, meta) {
+  regen();
+  P = { q: items.map(it => ({ it, re: false })), i: 0, mode, meta, ok: 0, bad: 0, first: {}, combo: 0, xp: 0, t0: Date.now(), res: [], noHearts: S.hearts <= 0 && mode === "lesson" };
+  const el = document.createElement("div"); el.className = "player"; el.id = "player";
+  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  drawItem();
+  if (mode === "exam") P.tick = setInterval(() => { const t = $("#tmr"); if (t) t.textContent = mmss(Date.now() - P.t0); }, 1000);
+}
+const mmss = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+let ST = null;
+function color() { return (P.meta.unit && P.meta.unit.color) || P.meta.color || "#7c8cff"; }
+function drawItem() {
+  const el = $("#player"), cur = P.q[P.i], it = cur.it, c = it.unit ? it.unit.color : color();
+  ST = { v: null, locked: false };
+  const prog = P.i / P.q.length * 100;
+  const tag = it.ex ? `<span class="qtag ${it.hot ? "hot" : ""}">${it.hot ? "🔥 Review Dez. 2026 · #" + it.ex.replace("R", "") : "📄 Übungsblatt " + esc(it.ex)}</span>` : (it.t === "learn" ? `<span class="qtag">📘 Konzept</span>` : `<span class="qtag">${ICONS[it.unit.id] || ""} ${esc(it.unit.title)}</span>`);
+  el.style.setProperty("--c", c);
+  el.innerHTML = `<div class="bg"><i></i><i></i><i></i></div><div class="ptop"><button class="x" id="quit">✕</button><div class="pbar"><i style="width:${prog}%"></i></div>
+    ${P.mode === "exam" ? `<span class="timer" id="tmr">${mmss(Date.now() - P.t0)}</span>` : P.mode === "lesson" ? `<span class="hearts">❤️ ${P.noHearts ? "∞" : S.hearts}</span>` : `<span class="sub small">${P.i + 1}/${P.q.length}</span>`}</div>
+    <div class="pbody"><div id="item">${cur.re ? `<span class="qtag">↻ Nochmal</span> ` : ""}${tag}${R[it.t].html(it)}</div></div>
+    <div class="pfoot"><div class="in">${graded(it) && P.mode !== "exam" && (it.t === "num" || it.t === "multi" || it.t === "je") ? `<button class="btn hint" id="hintBtn" title="Formelkarte">💡</button>` : ""}
+    <button class="btn primary" id="checkBtn" ${graded(it) ? "disabled" : ""}>${graded(it) ? (P.mode === "exam" ? "Antwort speichern" : "Prüfen") : "Verstanden →"}</button></div></div>`;
+  const box = $("#item"); if (R[it.t].bind) R[it.t].bind(it, box, ST);
+  $("#quit").onclick = quit;
+  const hb = $("#hintBtn"); if (hb) hb.onclick = () => { ST.hint = true; showFormulaCard(it.unit); };
+  $("#checkBtn").onclick = () => onCheck();
+  $(".pbody").scrollTop = 0;
+  const first = $(".inp", box); if (first && !("ontouchstart" in window)) first.focus();
+}
+function updReady() { const b = $("#checkBtn"); if (b && P && !ST.locked) b.disabled = !R[P.q[P.i].it.t].ready(P.q[P.i].it, ST); }
+function onCheck() {
+  const cur = P.q[P.i], it = cur.it;
+  if (!graded(it)) { next(); return; }
+  if (ST.locked) { next(); return; }
+  ST.locked = true;
+  const box = $("#item"), r = R[it.t].check(it, ST, box);
+  if (P.mode === "exam") {
+    P.res.push({ it, ok: r.ok }); r.ok ? P.ok++ : P.bad++; srsUpdate(it, r.ok); next(); return;
+  }
+  srsUpdate(it, r.ok);
+  if (r.ok) {
+    if (!cur.re) P.ok++;
+    P.combo++; const g = 10 + (ST.hint ? 0 : 2) + (P.combo >= 3 ? 3 : 0); P.xp += g; addXp(g);
+    if (P.combo === 3 || P.combo === 5 || P.combo === 8) comboPop(P.combo);
+  } else {
+    if (!cur.re) P.bad++;
+    P.combo = 0;
+    if (P.mode === "lesson" && !P.noHearts) { if (S.hearts === MAXH) S.hTs = Date.now(); S.hearts = Math.max(0, S.hearts - 1); }
+    if (!cur.re) P.q.push({ it, re: true });
+  }
+  save(); beep(r.ok);
+  const msgsOk = ["Stark! 💪", "Sitzt! ✅", "Genau so.", "Sauber gerechnet!", "Läuft! 🚀"], msgsBad = ["Nicht ganz", "Knapp daneben", "Schau nochmal hin"];
+  const sh = document.createElement("div"); sh.className = "sheet glass strong " + (r.ok ? "ok" : "bad");
+  const solLine = !r.ok && r.sol != null ? `<div style="font-weight:800;margin:4px 0 8px">Lösung: ${esc(r.sol)}</div>` : "";
+  sh.innerHTML = `<div class="in"><h3>${r.ok ? msgsOk[Math.floor(Math.random() * msgsOk.length)] : msgsBad[Math.floor(Math.random() * msgsBad.length)]}</h3>${solLine}
+    ${it.x ? `<div class="body">${r.ok ? `<details><summary class="small" style="font-size:14px">Warum? ▾</summary><div style="margin-top:6px">${it.x}</div></details>` : it.x}</div>` : ""}
+    <button class="btn primary ${r.ok ? "ok" : "bad"}" style="margin-top:14px" id="nextBtn">Weiter</button></div>`;
+  $("#player").appendChild(sh); $(".pfoot").style.display = "none";
+  $("#nextBtn").onclick = next;
+  $(".pbody").style.paddingBottom = (sh.offsetHeight + 30) + "px";
+  if (P.mode === "lesson" && S.hearts <= 0 && !P.noHearts) {
+    P.noHearts = true;
+    setTimeout(() => alertModal("💔 Keine Herzen mehr", "Du kannst ohne Herzen weiterlernen (Lernmodus). Herzen kommen alle 30 Min. zurück, oder du verdienst sie in der Wiederholung."), 400);
+  }
+}
+function srsUpdate(it, ok) {
+  const r = S.srs[it.id] || { b: 0, due: 0 };
+  if (ok) { r.b = Math.min(SRS_INT.length - 1, (S.srs[it.id] ? r.b + 1 : 1)); }
+  else { r.b = 0; }
+  r.due = Date.now() + SRS_INT[r.b]; S.srs[it.id] = r;
+  ok ? S.ok++ : S.bad++;
+  if (ok && P.mode === "review" && S.hearts < MAXH && Math.random() < .25) S.hearts++;
+}
+function comboPop(n) { const d = document.createElement("div"); d.className = "combo"; d.textContent = `🔥 ${n}er Combo!`; document.body.appendChild(d); setTimeout(() => d.remove(), 1300); }
+function alertModal(t, m) {
+  const d = document.createElement("div"); d.className = "modal";
+  d.innerHTML = `<div class="glass strong"><h2>${t}</h2><div class="sub" style="margin:6px 0 14px">${m}</div><button class="btn primary">OK</button></div>`;
+  document.body.appendChild(d); $("button", d).onclick = () => d.remove();
+}
+function next() { P.i++; if (P.i >= P.q.length) finish(); else drawItem(); }
+function ask(t, yes, onYes) {
+  const d = document.createElement("div"); d.className = "modal";
+  d.innerHTML = `<div class="glass strong"><h2>${t}</h2><div class="row" style="margin-top:16px"><button class="btn" id="mNo">Zurück</button><button class="btn primary bad" id="mYes">${yes}</button></div></div>`;
+  document.body.appendChild(d); $("#mNo", d).onclick = () => d.remove(); $("#mYes", d).onclick = () => { d.remove(); onYes(); };
+}
+function quit() {
+  if ((P.mode !== "exam" && P.i > 0) || (P.mode === "exam" && P.res.length)) return ask(P.mode === "exam" ? "Klausur abbrechen?" : "Lektion abbrechen? Der Fortschritt dieser Lektion geht verloren.", "Abbrechen", closePlayer);
+  closePlayer();
+}
+function closePlayer() { clearInterval(P && P.tick); $("#player")?.remove(); document.body.style.overflow = ""; P = null; render(); }
+function finish() {
+  clearInterval(P.tick);
+  const tot = P.ok + P.bad, acc = tot ? Math.round(P.ok / tot * 100) : 100, el = $("#player"), dur = mmss(Date.now() - P.t0);
+  if (P.mode === "exam") {
+    S.exams.push({ d: new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), p: acc, n: tot }); addXp(P.ok * 12); save();
+    el.innerHTML = `<div class="bg"><i></i><i></i><i></i></div><div class="pbody" style="padding-top:calc(var(--sat) + 20px)"><div class="glass card result"><div class="big">${acc >= 70 ? "🎓" : acc >= 50 ? "📈" : "🧱"}</div><h1>${acc}%</h1>
+      <div class="sub">${P.ok} von ${tot} richtig · ${dur} Min.</div><div class="sub" style="margin-top:8px">${acc >= 70 ? "Klausurreif. Falsche sind in der Fehlerkiste." : "Die falschen Aufgaben sind jetzt in der Fehlerkiste. Erst die, dann nochmal."}</div></div>
+      ${P.res.map(r => `<div class="rv ${r.ok ? "okk" : "badd"}"><div class="row"><b class="grow">${r.ok ? "✓" : "✗"} ${r.it.ex ? (r.it.hot ? "Review #" + r.it.ex.replace("R", "") : "Übung " + esc(r.it.ex)) : ""}</b><span class="sub small">${esc(r.it.unit.title)}</span></div>
+        <div class="small" style="margin:6px 0">${esc(r.it.q)}</div>${r.ok ? "" : `<div class="small" style="margin-top:6px">${solText(r.it)}</div><div class="small sub" style="margin-top:6px">${r.it.x || ""}</div>`}</div>`).join("")}
+      <button class="btn primary" style="margin:14px 0 40px" id="doneBtn">Fertig</button></div>`;
+    $("#doneBtn").onclick = closePlayer; return;
+  }
+  const stars = acc >= 90 ? 3 : acc >= 70 ? 2 : 1, bonus = P.mode === "lesson" ? 20 : 5;
+  addXp(bonus); P.xp += bonus;
+  let lastOfUnit = false;
+  const passed = acc >= 60;
+  if (P.mode === "lesson" && passed) {
+    const l = P.meta.lesson, prev = S.done[l.key];
+    S.done[l.key] = { stars: Math.max(stars, prev ? prev.stars : 0), acc, at: Date.now() };
+    lastOfUnit = l.unit.lessons.every(lessonDone) && !S.written[l.unit.id];
+  }
+  save();
+  el.innerHTML = `<div class="bg"><i></i><i></i><i></i></div><div class="pbody" style="padding-top:calc(var(--sat) + 30px)"><div class="glass card result"><div class="big">${!passed && P.mode === "lesson" ? "🔁" : stars === 3 ? "🏆" : stars === 2 ? "🎉" : "💪"}</div>
+    <h1>${P.mode === "lesson" ? (passed ? "Lektion geschafft!" : "Fast! Nochmal?") : "Runde fertig!"}</h1>${P.mode === "lesson" && !passed ? `<div class="sub">Ab 60% gilt die Lektion als geschafft. Die Fehler sind schon in der Fehlerkiste.</div>` : ""}<div style="font-size:28px;color:var(--gold);letter-spacing:4px">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+    <div class="stat"><div><b>+${P.xp}</b><span>XP</span></div><div><b>${acc}%</b><span>Genauigkeit</span></div><div><b>${dur}</b><span>Zeit</span></div></div>
+    ${lastOfUnit ? `<div class="glass" style="padding:14px;text-align:left;margin:10px 0;--c:${P.meta.unit.color}"><b>✍️ Unit abgeschlossen!</b><div class="sub small" style="margin:4px 0 8px">Schreib jetzt die Formelkarte einmal von Hand ab. Das bleibt besser hängen.</div>${P.meta.unit.formulas.map(f => `<div class="formula small">${esc(f)}</div>`).join("")}
+      <label class="check"><input type="checkbox" id="wr"> Geschrieben (+15 XP)</label></div>` : ""}
+    ${P.mode === "lesson" && !passed ? `<button class="btn primary" id="againBtn" style="margin-top:10px">Nochmal</button>` : ""}<button class="btn ${P.mode === "lesson" && !passed ? "" : "primary"}" id="doneBtn" style="margin-top:10px">${P.mode === "lesson" && !passed ? "Später" : "Weiter"}</button></div></div>`;
+  const ag = $("#againBtn"); if (ag) ag.onclick = () => { const k = P.meta.lesson.key; closePlayer(); startLesson(k); };
+  const wr = $("#wr"); if (wr) wr.onchange = () => { S.written[P.meta.unit.id] = wr.checked; if (wr.checked) addXp(15); save(); };
+  $("#doneBtn").onclick = closePlayer;
+  if (stars >= 2) confetti();
+}
+function solText(it) {
+  if (it.t === "num") return "Lösung: <b>" + fmt(it.a) + "</b>";
+  if (it.t === "multi") return it.parts.map(p => esc(p.l) + ": <b>" + fmt(p.a) + "</b>").join("<br>");
+  if (it.t === "mc") return "Lösung: <b>" + esc(it.o[it.a]) + "</b>";
+  if (it.t === "tf") return "Lösung: <b>" + (it.a ? "True" : "False") + "</b>";
+  if (it.t === "je") return jeSol(it.rows);
+  if (it.t === "cls") return it.items.map(x => esc(x[0]) + " → <b>" + esc(it.cats[x[1]]) + "</b>").join("<br>");
+  if (it.t === "order") return it.items.map((x, k) => (k + 1) + ". " + esc(x)).join("<br>");
+  return "";
+}
+function confetti() {
+  const c = document.createElement("canvas"); c.className = "conf"; document.body.appendChild(c);
+  const x = c.getContext("2d"), W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio;
+  const cols = ["#ffc93c", "#34d27b", "#7c8cff", "#ff5a6e", "#4fc3f7", "#c86bfa"];
+  const ps = Array.from({ length: 140 }, () => ({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * 26, vy: -Math.random() * 26 - 6, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
+  let f = 0; (function loop() { x.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .7; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }); if (++f < 120) requestAnimationFrame(loop); else c.remove(); })();
+}
+
+// ── Boot ──
+render();
+setInterval(() => { if (!P) { const h = S.hearts; regen(); if (h !== S.hearts) render(); } }, 60e3);
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+
+</script>
+</body>
+</html>
