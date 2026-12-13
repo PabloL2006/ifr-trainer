@@ -210,7 +210,7 @@ details summary::-webkit-details-marker{display:none}
 .rv{padding:12px;border-radius:14px;margin:8px 0;border:1px solid var(--line);background:var(--glass)}
 .rv.okk{border-left:4px solid var(--ok)}.rv.badd{border-left:4px solid var(--bad)}
 .timer{font-variant-numeric:tabular-nums;font-weight:800}
-.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.35)}
+.modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .modal .glass{max-width:420px;width:100%;padding:22px}
 
 </style>
@@ -907,7 +907,7 @@ function render() {
 }
 function topBar() {
   const dl = daysLeft();
-  return `<div class="top glass strong"><span class="chip">⏳ ${dl} <small>${dl === 1 ? "Tag" : "Tage"}</small></span><span class="chip">🔥 ${S.streak}</span><span class="chip">⚡ ${S.xp}</span><span class="chip" style="color:#ff5a6e">❤️ ${S.hearts}</span></div>`;
+  return `<div class="top glass strong"><span class="chip">⏳ ${dl} <small>${dl === 1 ? "Tag" : "Tage"}</small></span><span class="chip">🔥 ${S.streak}</span><span class="chip">⚡ ${S.xp}</span><span class="chip" style="color:#ff5a6e">❤️ ${S.hearts}</span><button class="chip acct" style="border:0;background:var(--glass2);cursor:pointer" onclick="openAccount()">${typeof syncBadge === "function" ? syncBadge() : "👤"}</button></div>`;
 }
 function viewLearn() {
   const nl = nextLesson(), p = PLAN[planIndex()], due = dueItems().length;
@@ -1126,7 +1126,7 @@ function srsUpdate(it, ok) {
   const r = S.srs[it.id] || { b: 0, due: 0 };
   if (ok) { r.b = Math.min(SRS_INT.length - 1, (S.srs[it.id] ? r.b + 1 : 1)); }
   else { r.b = 0; }
-  r.due = Date.now() + SRS_INT[r.b]; S.srs[it.id] = r;
+  r.due = Date.now() + SRS_INT[r.b]; r.t = Date.now(); S.srs[it.id] = r;
   ok ? S.ok++ : S.bad++;
   if (ok && P.mode === "review" && S.hearts < MAXH && Math.random() < .25) S.hearts++;
 }
@@ -1202,6 +1202,147 @@ function confetti() {
 render();
 setInterval(() => { if (!P) { const h = S.hearts; regen(); if (h !== S.hearts) render(); } }, 60e3);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+
+</script>
+<script>
+"use strict";
+// ── Account & Sync (Supabase, plain REST) ──
+const SB_URL = "https://hrvykgzbhfdnkjfjhrxb.supabase.co", SB_KEY = "sb_publishable_cGKTJrWz-wisuB-CHEwvaQ_ntAyZrHr";
+const AKEY = "ifr.auth";
+let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AKEY)); } catch (e) { }
+let syncState = { busy: false, last: null, err: null, pending: null, mode: "reg", sent: null };
+
+function saveAuth() { try { AUTH ? localStorage.setItem(AKEY, JSON.stringify(AUTH)) : localStorage.removeItem(AKEY); } catch (e) { } }
+async function sbAuth(path, body) {
+  const r = await fetch(SB_URL + "/auth/v1/" + path, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ("Fehler " + r.status));
+  return j;
+}
+function setSession(j) { AUTH = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: (j.user && j.user.email) || (AUTH && AUTH.email), uid: (j.user && j.user.id) || (AUTH && AUTH.uid) }; saveAuth(); }
+async function token() {
+  if (!AUTH) return null;
+  if (Date.now() > AUTH.exp - 60e3) {
+    try { setSession(await sbAuth("token?grant_type=refresh_token", { refresh_token: AUTH.rt })); }
+    catch (e) { if (/invalid|not found|revoked|expired/i.test(e.message)) { AUTH = null; saveAuth(); } throw e; }
+  }
+  return AUTH.at;
+}
+async function rest(method, path, body, extra) {
+  const t = await token();
+  const r = await fetch(SB_URL + "/rest/v1/" + path, { method, headers: Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, extra || {}), body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error("Sync " + r.status);
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+
+// Merge two progress states without losing anything
+function mergeState(a, b) {
+  const m = Object.assign({}, a);
+  m.xp = Math.max(a.xp || 0, b.xp || 0);
+  if ((b.lastDay || "") > (a.lastDay || "")) { m.lastDay = b.lastDay; m.streak = b.streak; }
+  else if (b.lastDay === a.lastDay) m.streak = Math.max(a.streak || 0, b.streak || 0);
+  m.dayXp = Object.assign({}, a.dayXp); for (const [d, v] of Object.entries(b.dayXp || {})) m.dayXp[d] = Math.max(m.dayXp[d] || 0, v);
+  m.done = Object.assign({}, a.done); for (const [k, v] of Object.entries(b.done || {})) { const x = m.done[k]; m.done[k] = !x ? v : { stars: Math.max(x.stars, v.stars), acc: Math.max(x.acc || 0, v.acc || 0), at: Math.max(x.at || 0, v.at || 0) }; }
+  m.srs = Object.assign({}, a.srs); for (const [k, v] of Object.entries(b.srs || {})) { const x = m.srs[k]; if (!x || (v.t || 0) > (x.t || 0)) m.srs[k] = v; }
+  m.written = Object.assign({}, a.written); for (const [k, v] of Object.entries(b.written || {})) m.written[k] = m.written[k] || v;
+  m.ok = Math.max(a.ok || 0, b.ok || 0); m.bad = Math.max(a.bad || 0, b.bad || 0);
+  const ex = {}; [...(a.exams || []), ...(b.exams || [])].forEach(e => ex[e.d + "|" + e.p + "|" + e.n] = e); m.exams = Object.values(ex).slice(-30);
+  return m;
+}
+const SYNC_KEYS = ["xp", "streak", "lastDay", "dayXp", "done", "srs", "written", "ok", "bad", "exams"];
+const pick = s => { const o = {}; SYNC_KEYS.forEach(k => o[k] = s[k]); return o; };
+
+async function syncNow(silent) {
+  if (!AUTH || syncState.busy || !navigator.onLine) return;
+  syncState.busy = true; syncState.err = null; if (!silent) refreshAcct();
+  try {
+    const rows = await rest("GET", "progress?select=data");
+    const remote = rows && rows[0] ? rows[0].data : null;
+    const merged = remote ? mergeState(S, remote) : S;
+    Object.assign(S, merged); localSave();
+    await rest("POST", "progress", { user_id: AUTH.uid, data: pick(S), updated_at: new Date().toISOString() }, { Prefer: "resolution=merge-duplicates,return=minimal" });
+    syncState.last = Date.now();
+    if (!P) render();
+  } catch (e) { syncState.err = e.message; }
+  syncState.busy = false; refreshAcct();
+}
+const localSave = save;
+save = function () { localSave(); if (AUTH) { clearTimeout(syncState.pending); syncState.pending = setTimeout(() => syncNow(true), P ? 15000 : 2500); } };
+
+function syncBadge() { return AUTH ? (syncState.err ? "⚠️" : syncState.busy ? "🔄" : "☁️") : "👤"; }
+function refreshAcct() { const b = document.querySelector(".acct"); if (b) b.textContent = syncBadge(); const m = document.getElementById("acctBody"); if (m) m.innerHTML = acctHtml(); bindAcct(); }
+function acctHtml() {
+  if (AUTH) return `<h2>☁️ Konto</h2><div class="sub">Angemeldet als <b>${esc(AUTH.email || "")}</b>. Dein Fortschritt synchronisiert automatisch zwischen allen Geräten, auf denen du angemeldet bist.</div>
+    <div class="sub small" style="margin:10px 0">${syncState.busy ? "Synchronisiere …" : syncState.err ? "⚠️ " + esc(syncState.err) : syncState.last ? "Zuletzt synchronisiert: " + new Date(syncState.last).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : ""}</div>
+    <button class="btn primary" id="aSync">Jetzt synchronisieren</button><button class="btn" style="margin-top:10px" id="aOut">Abmelden</button><button class="btn" style="margin-top:10px" id="aClose">Schließen</button>`;
+  if (syncState.sent) return `<h2>📬 Fast geschafft</h2><div class="sub">Wir haben eine Bestätigungs-Mail an <b>${esc(syncState.sent)}</b> geschickt (evtl. im Spam). Tippe einmal auf den Link darin. Danach meldest du dich hier und auf deinen anderen Geräten mit E-Mail und Passwort an.</div>
+    <button class="btn primary" style="margin-top:14px" id="aToLogin">Zur Anmeldung</button>`;
+  const reg = syncState.mode === "reg";
+  return `<h2>👤 ${reg ? "Konto erstellen" : "Anmelden"}</h2><div class="sub">${reg ? "Einmal registrieren, dann auf Mac und iPhone mit denselben Daten anmelden." : "Melde dich an, damit dein Fortschritt auf allen Geräten gleich ist."}</div>
+    <input class="inp" id="aMail" type="email" inputmode="email" autocomplete="email" placeholder="E-Mail" style="margin:14px 0 8px">
+    <input class="inp" id="aPw" type="password" autocomplete="${reg ? "new-password" : "current-password"}" placeholder="Passwort${reg ? " (mind. 6 Zeichen)" : ""}" style="margin-bottom:10px">
+    <div class="sub small" id="aMsg" style="color:var(--bad);margin-bottom:8px"></div>
+    <button class="btn primary" id="aGo">${reg ? "Konto erstellen" : "Anmelden"}</button>
+    <button class="btn" style="margin-top:10px" id="aMode">${reg ? "Ich habe schon ein Konto" : "Neu hier? Konto erstellen"}</button>
+    <button class="btn" style="margin-top:10px" id="aClose">Schließen</button>`;
+}
+function openAccount() {
+  const d = document.createElement("div"); d.className = "modal"; d.id = "acctModal";
+  d.innerHTML = `<div class="glass strong" id="acctBody">${acctHtml()}</div>`;
+  document.body.appendChild(d); d.onclick = e => { if (e.target === d) d.remove(); };
+  bindAcct();
+}
+function errDe(m) {
+  if (/invalid login/i.test(m)) return "E-Mail oder Passwort falsch.";
+  if (/not confirmed/i.test(m)) return "Bitte zuerst den Link in der Bestätigungs-Mail antippen.";
+  if (/already registered/i.test(m)) return "Diese E-Mail hat schon ein Konto. Bitte anmelden.";
+  if (/at least 6|password should/i.test(m)) return "Passwort muss mindestens 6 Zeichen haben.";
+  if (/rate limit/i.test(m)) return "Zu viele Versuche. Bitte später nochmal.";
+  return m;
+}
+function bindAcct() {
+  const $i = id => document.getElementById(id), msg = t => { const m = $i("aMsg"); if (m) m.textContent = t; };
+  const close = () => { $i("acctModal")?.remove(); render(); };
+  if ($i("aClose")) $i("aClose").onclick = close;
+  if ($i("aMode")) $i("aMode").onclick = () => { syncState.mode = syncState.mode === "reg" ? "login" : "reg"; refreshAcct(); };
+  if ($i("aToLogin")) $i("aToLogin").onclick = () => { syncState.sent = null; syncState.mode = "login"; refreshAcct(); };
+  if ($i("aGo")) {
+    const go = async () => {
+      const email = $i("aMail").value.trim().toLowerCase(), password = $i("aPw").value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg("Bitte gültige E-Mail eingeben.");
+      if (password.length < 6) return msg("Passwort muss mindestens 6 Zeichen haben.");
+      $i("aGo").disabled = true;
+      try {
+        if (syncState.mode === "reg") {
+          const j = await sbAuth("signup", { email, password });
+          if (j.access_token) { setSession(j); refreshAcct(); await syncNow(); }
+          else { syncState.sent = email; refreshAcct(); }
+        } else {
+          setSession(await sbAuth("token?grant_type=password", { email, password })); refreshAcct(); await syncNow();
+        }
+      } catch (e) { msg(errDe(e.message)); $i("aGo").disabled = false; }
+    };
+    $i("aGo").onclick = go; $i("aPw").onkeydown = e => { if (e.key === "Enter") go(); };
+  }
+  if ($i("aSync")) $i("aSync").onclick = () => syncNow();
+  if ($i("aOut")) $i("aOut").onclick = async () => { try { await fetch(SB_URL + "/auth/v1/logout", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + AUTH.at } }); } catch (e) { } AUTH = null; saveAuth(); refreshAcct(); render(); };
+}
+// Bestätigungs-Link landet hier mit #access_token=…
+(async () => {
+  if (!/access_token=/.test(location.hash)) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname);
+  try {
+    const at = h.get("access_token");
+    const u = await (await fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_KEY, Authorization: "Bearer " + at } })).json();
+    setSession({ access_token: at, refresh_token: h.get("refresh_token"), expires_in: +h.get("expires_in") || 3600, user: u });
+    await syncNow(); alertModal("✅ E-Mail bestätigt", "Du bist angemeldet. Auf deinen anderen Geräten meldest du dich mit E-Mail und Passwort an.");
+  } catch (e) { }
+})();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(true); });
+window.addEventListener("online", () => syncNow(true));
+if (AUTH) setTimeout(() => syncNow(true), 300);
+render();
 
 </script>
 </body>
