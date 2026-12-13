@@ -213,6 +213,17 @@ details summary::-webkit-details-marker{display:none}
 .modal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .modal .glass{max-width:420px;width:100%;padding:22px}
 
+.lead{font-size:17px;line-height:1.5;margin:.2em 0 .8em}
+.steps,.ex,.trap{border-radius:16px;padding:12px 14px;margin:10px 0;font-size:15.5px;line-height:1.5}
+.steps{background:color-mix(in srgb,var(--c,var(--accent)) 14%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--accent)) 35%,transparent)}
+.steps ol{margin:.4em 0 0;padding-left:1.3em}.steps li{margin:.35em 0}
+.ex{background:color-mix(in srgb,#34d27b 12%,transparent);border:1px solid color-mix(in srgb,#34d27b 35%,transparent);font-variant-numeric:tabular-nums}
+.ex b:first-child,.trap b:first-child,.steps>b:first-child{display:block;margin-bottom:4px}
+.trap{background:color-mix(in srgb,#ff9a3c 13%,transparent);border:1px solid color-mix(in srgb,#ff9a3c 40%,transparent)}
+.hintbox{max-height:84dvh;overflow:auto}
+.hintbox details{border-top:1px solid var(--line);padding:10px 0}
+.hintbox details summary{font-size:15px}
+
 </style>
 </head>
 <body>
@@ -685,6 +696,480 @@ const UNITS = [
 
 </script>
 <script>
+// Ausführliche Konzeptkarten (ersetzen die kurzen Karten der Lektion) und Lösungsweg-Hinweise pro Aufgabe.
+// Aufbau jeder Karte: Worum geht's → So gehst du vor → Beispiel → Falle
+const C = (title, lead, steps, ex, trap) => ({ t: "learn", title, body:
+  `<p class=lead>${lead}</p>` +
+  (steps ? `<div class=steps><b>So gehst du vor</b><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol></div>` : "") +
+  (ex ? `<div class=ex><b>Beispiel</b>${ex}</div>` : "") +
+  (trap ? `<div class=trap><b>Falle</b>${trap}</div>` : "") });
+
+const LEARN = {
+// ── Income Statement ──
+"u2.0": [
+  C("Aufbau der GuV (Multiple-step)",
+    "Die GuV wird in Stufen gerechnet. Jede Stufe zieht eine bestimmte Kostenart ab. Du musst bei jedem Posten nur wissen, <b>in welche Stufe</b> er gehört.",
+    ["<b>Sales</b> (Net sales) − <b>COGS</b> = <b>Gross profit</b>",
+     "− <b>Selling expenses</b> (alles rund ums Verkaufen: Werbung, Vertriebsgehälter, Freight-out, Verkaufsprovisionen)",
+     "− <b>Administrative expenses</b> (Verwaltung: Geschäftsführung, Buchhaltung, Rechtsberatung)",
+     "± <b>Other income/expense</b> (Dividenden-/Mieterträge, Gewinne/Verluste aus Anlagenverkauf)",
+     "= <b>Income from operations</b> − <b>Financing costs</b> (Zinsen) = <b>Income before tax</b> − Tax = <b>Net income</b>"],
+    "Sales 100 − COGS 60 = GP 40 · − Selling 10 − Admin 8 + Other 2 = Operating 24 · − Zinsen 3 = 21 vor Steuern · − Steuern 6 = Net income 15.",
+    "Gemischte Kosten (z. B. Miete „½ Vertrieb“) werden aufgeteilt. <b>Freight-out</b> = Selling. <b>Freight-in</b> = Teil der Anschaffungskosten der Ware (COGS). <b>Single-step</b> zeigt gar keinen Gross profit."),
+  C("Net sales & Sonderposten",
+    "Net sales ist der Umsatz nach Abzügen, die direkt mit dem Verkauf zu tun haben.",
+    ["Gross sales nehmen", "− Sales returns and allowances (Rücksendungen, Preisnachlässe)", "− Sales discounts (Skonto)", "= Net sales. Alles andere (Freight-out, Provisionen) ist ein Aufwand, kein Abzug vom Umsatz."],
+    "Billings 15,720,000 − Returns 370,000 − Discounts 175,000 = <b>15,175,000</b>. Freight-out 140,000 ignorieren.",
+    "<b>Discontinued operations</b> stehen ganz unten, separat und <b>net of tax</b>. <b>OCI</b> (z. B. Wertänderung non-trading Aktien) gehört nicht in den Net income, sondern ins Comprehensive income.")
+],
+"u2.1": [
+  C("Lückenaufgaben mit COGS lösen",
+    "Fast jede Lückenaufgabe hängt an drei Gleichungen. Schreib sie dir hin und setz ein, was gegeben ist.",
+    ["<b>COGS = Beginning inventory + Purchases − Ending inventory</b>", "<b>Gross profit = Sales − COGS</b>", "<b>Income before tax = Gross profit − Operating expenses</b>", "Suche die Gleichung, in der nur <b>eine</b> Unbekannte fehlt, löse sie und arbeite dich weiter."],
+    "Gegeben: BI 52,600; Purchases 175,300; EI 52,200; GP 85,300.<br>COGS = 52,600 + 175,300 − 52,200 = 175,700 → Sales = 175,700 + 85,300 = 261,000.",
+    "Beim Umstellen nach Beginning inventory: BI = COGS + EI − Purchases.")
+],
+// ── SFP ──
+"u3.1": [
+  C("Cash Flow: Endbestand & CFO",
+    "Zwei Rechnungen kommen dran: der Cash-Endbestand und der Cash flow from operations (indirekte Methode).",
+    ["<b>Ending cash</b> = Beginning cash + CFO + Investing + Financing (Abflüsse negativ)",
+     "<b>CFO indirekt</b>: starte mit Net income",
+     "+ nicht-zahlungswirksame Aufwände (Depreciation, Amortization)",
+     "− Zunahme von Accounts receivable (Umsatz gebucht, Geld noch nicht da) bzw. + Abnahme"],
+    "NI 500,000 + Depreciation 140,000 − AR-Zunahme 60,000 = <b>CFO 580,000</b>.",
+    "Depreciation ist kein Geldabfluss, deshalb wird sie <b>addiert</b>. Mehr Forderungen bedeuten weniger Cash, deshalb wird die Zunahme <b>abgezogen</b>."),
+  C("Bilanz klassifizieren",
+    "Bei jedem Posten zwei Fragen: Ist es Asset, Liability oder gar nicht bilanziert? Und ist es current oder non-current?",
+    ["Gehört es uns bzw. schulden wir es <b>schon heute</b>? Wenn nicht (Konsignationsware anderer, budgetierte künftige Gehälter): <b>nicht bilanziert</b>.",
+     "Wird es innerhalb von 12 Monaten (bzw. operating cycle) zu Cash oder bezahlt? Dann <b>current</b>.",
+     "Langfristig genutzt und physisch? Dann PPE. Nicht physisch (Patent)? Dann <b>Intangible</b>. Stillgelegt und zum Verkauf? Dann <b>Other assets</b>."],
+    "Rent collected in advance → wir schulden die Leistung → <b>current liability</b> (Unearned revenue). Bank overdraft → current liability.",
+    "Bonds payable mit Fälligkeit in 2 Jahren sind <b>long-term</b>, erst im letzten Jahr werden sie current.")
+],
+// ── PPE ──
+"u4.0": [
+  C("Was gehört in die Anschaffungskosten?",
+    "Regel: alles, was nötig ist, um das Asset <b>an seinen Ort und in nutzbaren Zustand</b> zu bringen. Laufende Kosten danach sind Aufwand.",
+    ["Kaufpreis nehmen, <b>Rabatte und Skonto abziehen</b> (auch Skonto, wenn er genutzt wurde)",
+     "+ nicht erstattbare Steuern, Fracht, Transportversicherung, Montage, Testläufe",
+     "<b>Nicht</b> dazu: Reparatur von Transportschäden, jährliche Lizenz/Zulassung, laufende Versicherung (→ Prepaid)",
+     "Bei Ratenkauf: <b>Barpreis</b> (cash equivalent price) aktivieren, Differenz ist Zins"],
+    "Liste 30,000 × 85% = 25,500 × 98% (Skonto) = 24,990 + Steuer 400 + Hupe 300 = <b>25,690</b>.",
+    "Skonto wird vom <b>bereits reduzierten</b> Preis gerechnet, nicht vom Listenpreis."),
+  C("Land, Land improvements, Building",
+    "Bei Grundstückskäufen musst du jede Zahlung einem von drei Konten zuordnen.",
+    ["<b>Land</b> (wird nie abgeschrieben): Kaufpreis, Makler, Notar/Title, übernommene Steuer-Rückstände, Abriss alter Gebäude <b>minus</b> Schrotterlös, Planierung, dauerhafte Bäume, städtische Erschließung",
+     "<b>Land improvements</b> (abschreibbar): Zäune, Parkplätze, Einfahrten, Beleuchtung",
+     "<b>Building</b>: Architekt, Genehmigungen, Aushub, Bauunternehmer, Versicherung während der Bauzeit, Bauzinsen"],
+    "Seiler Land: 600,000 + 60,000 Abriss − 5,400 Schrott + 3,480 Legal + 2,400 Title insurance + 6,400 Erschließung = <b>666,880</b>.",
+    "Wird ein gekauftes altes Gebäude <b>abgerissen</b>, geht der gesamte Kaufpreis ins Land. Der Kredit für den Bau ist eine Liability, kein Kostenbestandteil.")
+],
+"u4.1": [
+  C("Zinsaktivierung: die Idee",
+    "Wenn ein Unternehmen über längere Zeit selbst baut, gehören die Zinsen während der Bauzeit zu den Anschaffungskosten. Aktiviert wird aber nur, was durch den Bau <b>vermeidbar</b> gewesen wäre, und höchstens die tatsächlich angefallenen Zinsen.",
+    ["<b>WAAE</b> berechnen (wie viel Geld im Schnitt das ganze Jahr im Bau steckte)",
+     "<b>Avoidable interest</b> = Zinsen auf die WAAE",
+     "<b>Actual interest</b> = alle Zinsen des Jahres",
+     "Aktiviert wird der <b>kleinere</b> Wert"],
+    null, "Nur <b>qualifying assets</b> (Bau dauert länger, z. B. Gebäude). Normale Vorräte oder fertig gekaufte Maschinen: keine Zinsaktivierung."),
+  C("Schritt 1: WAAE",
+    "Jede Zahlung zählt nur für die Monate, in denen sie im Bau steckte.",
+    ["Für jede Zahlung: Betrag × (Monate bis Jahresende bzw. bis Fertigstellung) / 12", "Alles addieren"],
+    "Zahlung 1. März 240,000 → 10 Monate → 240,000 × 10/12 = 200,000<br>1. Juli 480,000 → 6/12 → 240,000<br>1. Nov 360,000 → 2/12 → 60,000<br><b>WAAE = 500,000</b>",
+    "Eine Zahlung am 31.12. bei Fertigstellung am 31.12. zählt mit <b>0</b> Monaten."),
+  C("Schritt 2 und 3: Avoidable vs. Actual",
+    "Für die WAAE wird zuerst der Zins des Spezialkredits verwendet, für den Rest der Durchschnittszins der übrigen Schulden.",
+    ["WAAE bis zur Höhe des <b>Spezialkredits</b> × Spezialzins",
+     "WAAE <b>darüber hinaus</b> × gewichteter Zins der anderen Schulden (Summe Zinsen / Summe Schulden)",
+     "Summe = <b>Avoidable interest</b>",
+     "<b>Actual interest</b>: jeder Kredit × Zins × <b>Laufzeit im Jahr</b>/12",
+     "Kleineren Wert aktivieren"],
+    "Maley: WAAE 3.9M, Spezialkredit 3.2M zu 9% → 288,000; Rest 0.7M × 12% → 84,000 → avoidable 372,000.<br>Actual: Bonds erst ab 31. Mai → 3.2M × 9% × 7/12 = 168,000 + Note 750k × 12% = 90,000 → 258,000.<br>Aktiviert: <b>258,000</b>",
+    "Actual interest zeitanteilig rechnen, wenn ein Kredit erst im Laufe des Jahres aufgenommen wurde. Eigenkapital (Aktien) verursacht keine Zinsen.")
+],
+"u4.2": [
+  C("Capital vs. Revenue expenditure",
+    "Bei jeder Ausgabe nach dem Kauf fragst du: Macht sie das Asset besser, größer oder länger nutzbar? Dann wird aktiviert, sonst ist es Aufwand.",
+    ["<b>Ordinary repairs</b>, Wartung, Training, Umzug → <b>Expense</b>", "<b>Addition, Improvement, Replacement</b> mit mehr Kapazität, Effizienz oder Lebensdauer → <b>aktivieren</b>", "Nur die Lebensdauer verlängert? Dann alternativ <b>Dr Accumulated Depreciation</b> (auch korrekt!)"],
+    null, null),
+  C("Fehleranalyse mit O/U/NE",
+    "Die Aufgabe fragt, wie ein Fehler Buchwert (NBV) und Gewinn (NI) in zwei Jahren verzerrt. Vergleiche immer <b>falsch gebucht</b> mit <b>richtig gebucht</b>.",
+    ["Was <b>hätte</b> passieren müssen? (aktivieren + abschreiben oder sofort Aufwand)",
+     "Was ist passiert?",
+     "<b>NBV</b>: Asset zu hoch → O, zu niedrig → U",
+     "<b>NI</b>: zu wenig Aufwand → O, zu viel Aufwand → U",
+     "Jahr 2: Wurde etwas aktiviert, das Aufwand sein sollte, gibt es dort zusätzliche Abschreibung → NI <b>U</b>"],
+    "Umzugskosten aktiviert und über 10 Jahre abgeschrieben (richtig: sofort Aufwand):<br>Jahr 1: Asset O, Aufwand zu klein → NI O.<br>Jahr 2: Asset weiter O, aber Abschreibung, die es nicht geben dürfte → NI <b>U</b>. → <b>O / O / O / U</b>",
+    "Land wird nicht abgeschrieben, deshalb hat ein Fehler beim Land im Folgejahr <b>keinen</b> NI-Effekt (NE).")
+],
+// ── Depreciation / Impairment / Disposal ──
+"u5.0": [
+  C("Die drei Methoden",
+    "Abschreibung verteilt die Kosten über die Nutzungsdauer. Du brauchst Cost, Residual value (Restwert), Useful life.",
+    ["<b>Straight-line</b>: (Cost − Residual) / Jahre",
+     "<b>Units-of-activity</b>: (Cost − Residual) / Gesamteinheiten × genutzte Einheiten",
+     "<b>Double-declining</b>: Rate = 2 / Jahre; jedes Jahr <b>Buchwert am Jahresanfang</b> × Rate (Restwert erst am Ende beachten)",
+     "<b>Teiljahr</b>: Jahresbetrag × Monate/12"],
+    "Truck 26,000, Rest 2,000, 5 Jahre:<br>SL: 24,000/5 = 4,800 p.a.<br>DDB: Rate 40% → J1 26,000 × 40% = 10,400 → BV 15,600 → J2 15,600 × 40% = 6,240",
+    "Bei DDB den Restwert <b>nicht</b> abziehen, bevor du die Rate anwendest. Nur nicht unter den Restwert abschreiben."),
+  C("Revision of estimates",
+    "Ändert sich die Nutzungsdauer oder der Restwert, wird nichts rückwirkend korrigiert. Man rechnet ab jetzt mit dem aktuellen Buchwert weiter.",
+    ["Buchwert zum Zeitpunkt der Änderung ermitteln (Cost − bisherige Abschreibung)",
+     "Neue Aktivierungen (z. B. Overhaul) dazurechnen",
+     "<b>Restnutzungsdauer</b> = neue Gesamtdauer − bereits genutzte Jahre",
+     "(Buchwert − neuer Restwert) / Restnutzungsdauer"],
+    "Weston: 500,000, 10 J. → 50,000 p.a.; nach 6 Jahren BV 200,000 + Overhaul 125,000 = 325,000. Neue Gesamtdauer 15 → Rest 9 Jahre → <b>36,111</b> p.a.",
+    "Die Restnutzungsdauer ist <b>neue Gesamtdauer minus genutzte Jahre</b>, nicht die neue Gesamtdauer selbst.")
+],
+"u5.1": [
+  C("Impairment-Test nach IFRS",
+    "Ein Asset darf nicht höher in der Bilanz stehen, als es wieder einbringen kann.",
+    ["<b>Carrying amount</b> = Cost − Accumulated depreciation",
+     "<b>Recoverable amount</b> = <b>höherer</b> Wert aus (Fair value less costs to sell) und (Value in use = Barwert künftiger Cash flows)",
+     "Carrying > Recoverable → <b>Impairment loss</b> = Differenz",
+     "Buchung: Dr Loss on Impairment / Cr Accumulated Depreciation",
+     "Danach: neue Abschreibung = neuer Buchwert / Restnutzungsdauer"],
+    "Carrying 500,000; FV 480,000; VIU 425,000 → Recoverable 480,000 → Loss <b>20,000</b>.<br>Wäre VIU 525,000 → Recoverable 525,000 > 500,000 → kein Impairment.",
+    "Der <b>höhere</b> der beiden Werte zählt, nicht der niedrigere."),
+  C("Reversal (Wertaufholung)",
+    "Unter IFRS darf eine Abwertung zurückgenommen werden, aber nur bis zu dem Buchwert, den das Asset <b>ohne</b> Impairment heute hätte.",
+    ["Buchwert heute nach Impairment ermitteln",
+     "Obergrenze: Buchwert, wenn nie abgewertet worden wäre (ursprüngliche Abschreibung weitergerechnet)",
+     "Neuer Recoverable amount, aber höchstens die Obergrenze",
+     "Reversal = dieser Wert − Buchwert heute"],
+    "Dexter: Ende 2023 BV nach Impairment 3.75M. Ohne Impairment wären es 4.5M. FV 4.6M → gedeckelt auf 4.5M → Reversal <b>750,000</b>.",
+    "US-GAAP-formulierte Aufgaben (\"expected future cash flows\" + \"fair value\") rechnen anders: Cash flows < Carrying → Abwertung auf <b>Fair value</b>, keine Reversal. In der Klausur kurz dazuschreiben, welche Logik du nimmst.")
+],
+"u5.2": [
+  C("Abgang in 3 Schritten",
+    "Beim Verkauf oder der Verschrottung muss das Asset komplett aus den Büchern raus. Was nicht durch den Erlös gedeckt ist, ist Verlust, was darüber liegt, ist Gewinn.",
+    ["Abschreibung bis zum Abgangstag buchen",
+     "Buchwert = Cost − Accumulated depreciation",
+     "Gain/Loss = Erlös − Buchwert",
+     "Buchung: Dr Cash (Erlös), Dr Accumulated Depreciation (alles), Cr Equipment (Cost), Rest als Gain (Cr) oder Loss (Dr)"],
+    "Cost 60,000, Acc. Dep. 49,000 → BV 11,000. Erlös 16,000 → Gain 5,000:<br>Dr Cash 16,000 · Dr Acc. Dep. 49,000 · Cr Equipment 60,000 · Cr Gain 5,000",
+    "Equipment wird immer mit den <b>vollen Anschaffungskosten</b> ausgebucht, nicht mit dem Buchwert.")
+],
+// ── Natural resources / Intangibles ──
+"u6.0": [
+  C("Depletion Schritt für Schritt",
+    "Depletion ist die Abschreibung für Bodenschätze, gerechnet pro abgebauter Einheit.",
+    ["Depletion base = Kaufpreis + Exploration + <b>Development</b> − Restwert (z. B. Land danach)",
+     "Rate = Depletion base / geschätzte Gesamtmenge",
+     "Abgebaute Menge × Rate → geht ins <b>Inventory</b>",
+     "Nur <b>verkaufte</b> Menge × Rate → <b>COGS</b> (Aufwand)"],
+    "Miley: (3.4M + 1.0M − 0.2M) / 2M t = 2.10/t. Abgebaut 500,000 t → 1,050,000 Inventory. Verkauft 400,000 t → <b>840,000</b> Aufwand.",
+    "Fragt die Aufgabe nach dem Aufwand (expensed), zählt nur die <b>verkaufte</b> Menge, nicht die abgebaute.")
+],
+"u6.1": [
+  C("Intangibles: amortisieren oder nicht?",
+    "Die erste Frage ist immer: Hat das Intangible eine begrenzte Nutzungsdauer?",
+    ["<b>Begrenzt</b> (Patent, Copyright, befristete Lizenz): Kosten / <b>kürzere</b> aus legaler und wirtschaftlicher Dauer, <b>monatsgenau</b>",
+     "<b>Unbegrenzt</b> (Trademark, Goodwill, unbefristete Lizenz): <b>keine</b> Amortisation, nur Impairment-Test",
+     "Aktivieren: Kaufpreis + Rechtskosten des Erwerbs + <b>erfolgreiche</b> Verteidigung",
+     "Research immer Aufwand; Development erst ab technischer Machbarkeit aktivierbar"],
+    "ELO: Patent 180,000, 10 J. ab 1.9.2020 → 18,000 p.a. Bis Ende 2021 = 16 Monate = 24,000. BV 156,000 + Verteidigung 44,000 = 200,000 / Rest 5 J. = <b>40,000</b>.",
+    "Was andere Firmen bei ähnlichen Assets machen, ist egal. Bei indefinite life bleibt es bei 0."),
+  C("Goodwill berechnen",
+    "Goodwill ist der Betrag, den der Käufer über den fairen Wert der einzelnen Vermögenswerte hinaus zahlt.",
+    ["Fair value der Assets (Buchwerte + Aufwertungen)", "− Liabilities", "= Net assets zum FV", "Goodwill = Kaufpreis − Net assets zum FV"],
+    "Assets 7.5M − Liabilities 3.0M + Land-Aufwertung 0.45M = 4.95M. Kaufpreis 7.65M → Goodwill <b>2.7M</b>.",
+    "Selbst geschaffener Goodwill wird nie aktiviert, nur gekaufter.")
+],
+// ── Receivables ──
+"u7.0": [
+  C("Allowance-Konto verstehen",
+    "Die Allowance for Doubtful Accounts ist ein Topf für erwartete Forderungsausfälle. Er wird befüllt, wenn der Ausfall <b>geschätzt</b> wird, und verbraucht, wenn er tatsächlich eintritt.",
+    ["<b>Schätzen</b> (Jahresende): Dr Bad Debt Expense / Cr Allowance → Aufwand entsteht hier",
+     "<b>Write-off</b> (Kunde zahlt nie): Dr Allowance / Cr Accounts Receivable → kein Aufwand, kein Effekt auf Net AR",
+     "<b>Recovery</b> (Kunde zahlt doch): erst Write-off umkehren (Dr AR / Cr Allowance), dann Dr Cash / Cr AR"],
+    null, "Der Write-off ändert den Gewinn <b>nicht</b>. Der Aufwand wurde schon bei der Schätzung gebucht."),
+  C("Die Allowance-Gleichung",
+    "Mit dieser einen Gleichung löst du fast jede Aufgabe:",
+    ["<b>Ende = Anfang − Write-offs + Recoveries + Bad debt expense</b>",
+     "Methode <b>% of receivables</b> (oder Aging): Du kennst das <b>Ende</b> (Ziel = % × AR). Expense ist die Lücke.",
+     "Methode <b>% of sales</b>: Du kennst die <b>Expense</b> (% × Net sales). Das Ende ergibt sich."],
+    "Vasquez: Anfang 30,000 − 21,600 + 6,300 = 14,700 vor Anpassung. Ziel 5% × 720,000 = 36,000. Expense = 36,000 − 14,700 = <b>21,300</b>.",
+    "Fragt die Aufgabe nach dem <b>Saldo</b> der Allowance bei % of receivables, ist die Antwort einfach das Ziel (% × AR). Die Bewegungen brauchst du nur für die Expense.")
+],
+"u7.1": [
+  C("Aging-Methode",
+    "Je älter eine Forderung, desto unwahrscheinlicher wird sie bezahlt. Jede Altersklasse bekommt ihren eigenen Ausfall-Prozentsatz.",
+    ["Für jede Altersklasse: Betrag × Ausfall-%", "Summe = <b>benötigte Allowance</b> (Ziel)", "Expense = Ziel − vorhandener <b>Credit</b>-Saldo (bzw. + vorhandener <b>Debit</b>-Saldo)", "Net AR = AR − Ziel"],
+    "300,000 × 1% + 120,000 × 5% + 45,000 × 20% + 15,000 × 50% = 3,000 + 6,000 + 9,000 + 7,500 = <b>25,500</b>. Vorhanden 9,800 Cr → Expense 15,700.",
+    "Steht in der Aufgabe die <b>Zahlungs</b>wahrscheinlichkeit (98% collectible), musst du 1 − % nehmen. Ein <b>Debit</b>-Saldo vor Anpassung wird <b>addiert</b>.")
+],
+"u7.2": [
+  C("Kreditkarten-Umsätze",
+    "Die Gebühr der Kartenfirma ist ein Aufwand. Der Umsatz wird trotzdem in voller Höhe gebucht.",
+    ["Gebühr = Umsatz × %", "<b>Bank card</b> (Visa, Mastercard): Geld sofort → Dr Cash (Umsatz − Gebühr), Dr Service Charge Expense / Cr Sales", "<b>Non-bank card</b> (Amex-Typ): Forderung gegen Kartenfirma → Dr Accounts Receivable statt Cash, später Dr Cash / Cr AR"],
+    "21,000 × 1.5% = 315 → Dr Cash 20,685 · Dr Service Charge Expense 315 · Cr Sales 21,000",
+    "Sales Revenue immer mit dem <b>vollen</b> Betrag buchen, nicht netto nach Gebühr.")
+],
+// ── Liabilities & Provisions ──
+"u8.0": [
+  C("Notes payable & Zinsen",
+    "Es gibt zwei Arten von Schuldscheinen.",
+    ["<b>Interest-bearing</b>: Du bekommst den Nennbetrag, Zinsen = Nennbetrag × Zins × Monate/12, abgegrenzt zum Jahresende (Dr Interest Expense / Cr Interest Payable)",
+     "<b>Discounted</b> (zero-interest): Du bekommst nur Nennbetrag − Zinsen. Die Differenz steht als <b>Discount on Notes Payable</b> (Dr) und wird über die Laufzeit zu Zinsaufwand"],
+    "160,000 diskontiert mit 9% → Discount 14,400, Cash 145,600. Nach 4 Monaten: 14,400 × 4/12 = <b>4,800</b> Zinsaufwand (Dr Interest Expense / Cr Discount).",
+    "Monate genau zählen: 1. Sep bis 31. Dez = 4 Monate."),
+  C("VAT und Payroll",
+    "Umsatzsteuer und Lohnabzüge sind Geld, das du nur für andere einsammelst. Darum sind es Verbindlichkeiten.",
+    ["<b>VAT payable</b> = eingenommene USt (Output) − gezahlte Vorsteuer (Input)", "<b>Net pay</b> = Bruttolohn − alle Einbehalte (Sozialversicherung, Lohnsteuer, Gewerkschaft)", "Die Einbehalte sind <b>current liabilities</b>, bis sie abgeführt werden"],
+    "Einkauf 5,000 + 6% = 300 Vorsteuer; Verkauf 8,000 + 6% = 480. Zahllast <b>180</b>.",
+    null)
+],
+"u8.1": [
+  C("Provision: ja oder nein?",
+    "Eine Provision ist eine Schuld, bei der Höhe oder Zeitpunkt unsicher sind. Bilanziert wird nur, wenn drei Bedingungen erfüllt sind.",
+    ["Gibt es eine <b>Verpflichtung heute</b> aus einem vergangenen Ereignis? (Gesetz, Vertrag oder faktischer Zwang)", "Ist der Abfluss <b>probable</b> (über 50%)?", "Lässt sich der Betrag <b>verlässlich schätzen</b>?", "Alle drei ja → Dr Loss/Expense / Cr Provision (Liability). Sonst nur Anhang oder nichts."],
+    "Bahn gibt Fahrlässigkeit zu, Einigung über Landrechte wahrscheinlich → alle drei erfüllt → Loss <b>und</b> Liability in Höhe des Landwerts.",
+    "Spanne mit wahrscheinlichstem Wert (1.2M–6M, most likely 3.6M): <b>3.6M</b> bilanzieren, die mögliche Differenz bis 6M (2.4M) im Anhang."),
+  C("Wahrscheinlichkeits-Tabelle",
+    "So entscheidest du über die Darstellung:",
+    ["<b>Contingent liability</b>: probable → bilanzieren; possible → nur Anhang; remote → nichts", "<b>Contingent asset</b> (z. B. Klage, die du gewinnst): virtually certain → bilanzieren; probable → nur Anhang; sonst nichts", "<b>Onerous contract</b>: Provision = günstigster Ausstieg = min(Erfüllungskosten, Strafe)"],
+    "Leasing: Erfüllen kostet 500,000, Kündigung 400,000 → Provision <b>400,000</b>.",
+    "Gewinne werden vorsichtiger behandelt als Verluste: Eine wahrscheinliche Forderung kommt nur in den Anhang.")
+],
+"u8.2": [
+  C("Warranties, Coupons, Premiums: das Prinzip",
+    "Der gesamte erwartete Aufwand für die Umsätze <b>dieses</b> Jahres wird <b>dieses</b> Jahr gebucht (Matching), auch wenn die Einlösung erst später kommt.",
+    ["<b>Expense</b> = erwartete Einlösungen aus Verkäufen dieses Jahres × Kosten pro Einlösung",
+     "<b>Liability Ende</b> = Liability Anfang + Expense − tatsächlich eingelöst (in €)",
+     "Tatsächliche Einlösungen sind <b>kein</b> neuer Aufwand, sie verbrauchen die Liability"],
+    "Younger: Garantie 12% × Umsatz 4,200,000 = 504,000 erwartet − 189,000 bezahlt = Liability <b>315,000</b>.",
+    "Cash basis (nur zum Vergleich): Aufwand erst bei Zahlung. Klausur-Standard ist accrual."),
+  C("Coupons & Prämien rechnen",
+    "Bei Prämienaufgaben rechnest du erst Coupons in Einlösungen um, dann Einlösungen in Euro.",
+    ["Erwartete Coupons = verkaufte Einheiten × Einlösequote", "Einlösungen = Coupons / Coupons pro Prämie", "Kosten pro Einlösung = Prämienkosten + Porto − Zuzahlung des Kunden", "Expense = Einlösungen × Kosten", "Liability = (erwartet − bereits eingelöst) × Kosten"],
+    "Kent: 500,000 Tüten × 40% = 200,000 Coupons / 8 = 25,000 Leinen × 2 € = <b>50,000</b> Expense. Eingelöst 120,000/8 × 2 = 30,000 → Liability 20,000.",
+    "Im zweiten Jahr: Einlösungen gehören teils zu Vorjahres-Coupons. Die verbrauchen die alte Liability, nicht den neuen Aufwand.")
+],
+// ── Equity ──
+"u9.0": [
+  C("Aktien ausgeben",
+    "Der Nennwert (Par) und der Aufschlag landen auf zwei getrennten Konten.",
+    ["Cash = Anzahl × Ausgabepreis (Dr)", "Share Capital = Anzahl × <b>Par</b> (Cr)", "Share Premium (APIC) = Rest (Cr)", "Gegen Sachwerte: Wert der Gegenleistung nehmen, die klarer messbar ist"],
+    "4,000 Aktien, Par 1 €, Preis 10 €: Dr Cash 40,000 / Cr Share Capital 4,000 / Cr Share Premium 36,000.",
+    "Total equity = Share capital + Premium + Retained earnings (+ AOCI) <b>− Treasury shares</b>. Steuerschulden sind keine Equity.")
+],
+"u9.1": [
+  C("Treasury shares (Cost method)",
+    "Kauft die Firma eigene Aktien zurück, sinkt das Equity. Beim Wiederverkauf entsteht nie ein GuV-Gewinn, alles läuft über Equity-Konten.",
+    ["<b>Kauf</b>: Dr Treasury Shares (Anzahl × Kaufpreis) / Cr Cash",
+     "<b>Verkauf über Kosten</b>: Dr Cash / Cr Treasury (zu Kosten) / Cr <b>PIC from Treasury</b> (Überschuss)",
+     "<b>Verkauf unter Kosten</b>: Dr Cash, Dr <b>PIC from Treasury</b> (soweit vorhanden, Rest Retained Earnings) / Cr Treasury (zu Kosten)"],
+    "Kauf 160 × 60 = 9,600. Verkauf 120 × 65 = 7,800 (Kosten 7,200) → PIC-T +600. Verkauf 40 × 50 = 2,000 (Kosten 2,400) → PIC-T −400. PIC-T Ende: <b>200</b>.",
+    "Das Konto heißt nie „Gain on Sale“. Treasury-Gewinne sind <b>PIC from Treasury</b>.")
+],
+"u9.2": [
+  C("Dividenden: Cash vs. Stock",
+    "Bei einer Cash dividend fließt Geld ab. Eine Stock dividend schichtet nur innerhalb des Equity um.",
+    ["<b>Cash dividend</b>: Declaration Dr Retained Earnings / Cr Dividends Payable → Equity ↓. Payment: Dr Dividends Payable / Cr Cash → Equity unverändert",
+     "<b>Small stock dividend</b> (unter 20–25%): neue Aktien × <b>Marktpreis</b> aus Retained Earnings → Share capital (Par) + Premium. Total equity unverändert",
+     "<b>Stock split</b>: keine Buchung, nur mehr Aktien mit kleinerem Par",
+     "Wird erst ein Stock dividend und danach eine Cash dividend erklärt, gilt die Cash dividend auch auf die <b>neuen</b> Aktien"],
+    "Hustle: 2M Aktien, 5% Stock dividend → 100,000 × 10 € = 1,000,000 aus RE. Danach 2.1M × 0.10 = 210,000. RE sinkt um <b>1,210,000</b>, Total equity nur um 210,000.",
+    "Genau lesen: „retained earnings decreased“ oder „total equity decreased“? Die Antworten sind verschieden."),
+  C("Cumulative preferred",
+    "Bei cumulative preferred shares gehen nicht gezahlte Dividenden nicht verloren. Sie werden nachgeholt, bevor Common etwas bekommt.",
+    ["Preferred-Dividende pro Jahr = Anzahl × Par/Stated value × %", "× Anzahl offener Jahre (Rückstand + laufendes Jahr)", "Ausschüttung zuerst an Preferred bis zu diesem Betrag", "Rest an Common"],
+    "100,000 × 5 € × 8% = 40,000 p.a. × 3 Jahre = 120,000. Ausschüttung 250,000 → Common bekommt <b>130,000</b>.",
+    null)
+],
+// ── EPS ──
+"u10.0": [
+  C("Weighted-average shares: die Methode",
+    "EPS teilt den Gewinn durch die Aktien, die im Durchschnitt des Jahres im Umlauf waren. Am sichersten ist eine Tabelle mit einer Zeile pro Zeitraum.",
+    ["Zeitstrahl zeichnen: Jan bis Dez, jede Änderung markieren",
+     "Für jeden Zeitraum: Aktien im Umlauf × <b>Restatement</b> × Monate/12",
+     "<b>Restatement</b>: Gab es <b>später im Jahr</b> eine Stock dividend oder einen Split, alle Zeiträume <b>davor</b> mit dem Faktor multiplizieren (10% → ×1.1; 2-for-1 → ×2)",
+     "Neue Ausgaben und Treasury-Käufe zählen nur ab ihrem Datum (kein Restatement)",
+     "Alle Zeilen addieren"],
+    "Loeb: 600,000 × 12/12 + 126,000 × 8/12 − 63,000 × 4/12 + 54,000 × 2/12 = 600,000 + 84,000 − 21,000 + 9,000 = <b>672,000</b>",
+    "Ein Split wird auf <b>alle früheren</b> Bestände angewendet, als hätte er am 1. Januar stattgefunden. Ein Treasury-Kauf dagegen nicht."),
+  C("Beispiel mit Split (Yarrow)",
+    "So sieht die Tabelle mit einem Split mitten im Jahr aus.",
+    ["1.1. 1,000,000 · 2 Monate · ×2 (Split im Juli) → 1,000,000 × 2 × 2/12 = 333,333", "1.3. +150,000 → 1,150,000 · 4 Monate · ×2 → 766,667", "1.7. Split → 2,300,000 · 3 Monate → 575,000", "1.10. −600,000 → 1,700,000 · 3 Monate → 425,000", "Summe <b>2,100,000</b>"],
+    null, "Monate zählen: 1.3. bis 1.7. sind 4 Monate.")
+],
+"u10.1": [
+  C("Basic EPS",
+    "Basic EPS ist der Gewinn, der auf eine Stammaktie entfällt.",
+    ["Zähler: Net income − <b>Preferred dividends</b>", "Nenner: Weighted-average ordinary shares", "Cumulative preferred: Dividende des laufenden Jahres <b>immer</b> abziehen, auch wenn nicht erklärt", "Non-cumulative: nur abziehen, wenn erklärt"],
+    "Gilley: NI 600,000 − Preferred 20,000 × 3 = 60,000 → 540,000 / 200,000 = <b>2.70</b>",
+    "Rückstände aus Vorjahren werden <b>nicht</b> nochmal abgezogen, nur die Dividende des laufenden Jahres.")
+],
+"u10.2": [
+  C("Diluted EPS: so tun, als ob",
+    "Diluted EPS fragt: Wie hoch wäre EPS, wenn alle Wandelanleihen, Wandel-Vorzugsaktien und Optionen schon zu Aktien geworden wären? Du gehst jedes Instrument einzeln durch.",
+    ["Basic EPS ausrechnen (Startpunkt)",
+     "Für jedes Instrument: <b>Zähler-Plus</b> und <b>Nenner-Plus</b> bestimmen (siehe nächste Karten)",
+     "Incremental EPS = Zähler-Plus / Nenner-Plus",
+     "Ist es <b>kleiner als Basic</b> → dilutiv → einbeziehen. Größer → antidilutiv → weglassen",
+     "Diluted EPS = (NI − Pref. div. + alle Zähler-Plus) / (WA shares + alle Nenner-Plus)"],
+    null, "Nach der Rechnung kann Diluted nie höher als Basic sein. Ist alles antidilutiv, gilt Diluted = Basic."),
+  C("If-converted: Wandelanleihen",
+    "Wären die Anleihen gewandelt, fielen die Zinsen weg. Der Gewinn stiege, aber nur nach Steuern.",
+    ["<b>Zähler-Plus</b> = Zinsaufwand × (1 − Steuersatz)", "Zinsaufwand = Nennwert × Kupon (bei Ausgabe im Laufe des Jahres zeitanteilig)", "<b>Nenner-Plus</b> = Anzahl Anleihen × Aktien pro Anleihe"],
+    "Kranz: 20,000 Bonds à 1,000 × 5% = 1,000,000 × 0.7 = <b>700,000</b>; Aktien 20,000 × 30 = <b>600,000</b> → 1.17 < Basic 1.60 → dilutiv → (2.4M + 0.7M)/(1.5M + 0.6M) = <b>1.48</b>",
+    "Steuern nicht vergessen: Zinsen sind steuerlich absetzbar, ihr Wegfall erhöht den Gewinn nur um (1 − t)."),
+  C("If-converted: Convertible preferred",
+    "Wären die Vorzugsaktien gewandelt, gäbe es keine Preferred-Dividende mehr.",
+    ["<b>Zähler-Plus</b> = die Preferred dividend, die bei Basic abgezogen wurde (sie wird wieder addiert)", "<b>Nenner-Plus</b> = Aktien aus der Wandlung", "Ergebnis: Zähler ist dann einfach wieder der volle Net income"],
+    "Eddy: Pref. div. 80,000, Wandlung in 200,000 Aktien → 0.40 < 1.53 → dilutiv. Zähler 2,100,000 (voller NI).",
+    null),
+  C("Treasury-share method: Optionen",
+    "Bei Optionen ändert sich der Gewinn nicht. Mit dem Ausübungserlös kauft die Firma (fiktiv) Aktien zum Marktpreis zurück, deshalb zählen nur die zusätzlichen Aktien.",
+    ["Nur wenn Ø Marktpreis <b>über</b> dem Ausübungspreis liegt", "Ausgegebene Aktien = Anzahl Optionen", "Zurückgekauft = Anzahl × Ausübungspreis / Marktpreis", "<b>Nenner-Plus</b> = ausgegeben − zurückgekauft", "Zähler-Plus = 0 (Optionen sind deshalb immer dilutiv, wenn im Geld)"],
+    "Caruso: 150,000 Optionen à 20, Markt 25 → zurückgekauft 150,000 × 20/25 = 120,000 → <b>+30,000</b> Aktien.",
+    "<b>Contingently issuable shares</b>: Ist die Bedingung erfüllt, kommen die Aktien voll in den Nenner.")
+],
+// ── Investments ──
+"u11.0": [
+  C("Welche Methode?",
+    "Die Methode hängt am Anteil bzw. Einfluss:",
+    ["<b>Unter 20%</b> → Fair value method. Dividenden = <b>Dividend revenue</b>. Wertänderungen: Trading → <b>Net income</b>, Non-trading → <b>OCI</b>", "<b>20–50%</b> (significant influence) → <b>Equity method</b>", "<b>Über 50%</b> → Konsolidierung"],
+    null, null),
+  C("Fair value: Gewinne rechnen",
+    "Unrealisiert heißt: nur Wertänderung auf dem Papier. Realisiert heißt: verkauft.",
+    ["<b>Unrealized gain/loss</b> pro Jahr = FV Ende − FV Anfang (bzw. Cost im ersten Jahr)", "<b>Realized gain</b> beim Verkauf = Erlös − Gebühren − <b>Cost</b>", "Portfolio-Aufgabe: Ziel-Saldo FV Adjustment = Gesamt-FV − Gesamt-Cost; Buchung = Ziel − alter Saldo"],
+    "Ellis: Kauf 315,000; Verkauf 20,000 × 17 = 340,000 − Gebühr 14,000 = 326,000 → Realized gain <b>11,000</b>.<br>Lopez: alter Saldo −45,000, Ziel −22,000 → Buchung +23,000 (Unrealized gain).",
+    "Die Summe aller unrealisierten Änderungen bis zum Verkauf ergibt genau den realisierten Gewinn gegenüber Cost.")
+],
+"u11.1": [
+  C("Equity method in 3 Zeilen",
+    "Das Investment wächst mit dem Gewinnanteil und schrumpft mit den erhaltenen Dividenden.",
+    ["Start: Kaufpreis", "+ Anteil % × Net income des Investees (= <b>Investment revenue</b>; Verlust negativ)", "− Anteil % × Cash dividends des Investees (kein Ertrag!)", "Stock dividends des Investees: <b>ignorieren</b>"],
+    "Watt 25%: 500,000 + 25% × 360,000 (90,000) − 25% × 160,000 (40,000) = <b>550,000</b>.",
+    "Bei der FV-Methode ist die Dividende Ertrag und das Investment bleibt bei Cost/FV. Bei der Equity method ist es genau umgekehrt: Die Dividende mindert das Investment.")
+],
+// ── Revenue ──
+"u12.0": [
+  C("Die 5 Schritte",
+    "Jede Umsatzfrage folgt demselben Muster:",
+    ["<b>Contract</b>: Gibt es einen durchsetzbaren Vertrag?", "<b>Performance obligations</b>: Welche eigenständigen Leistungen stecken drin? (Gerät + Wartung = 2)", "<b>Transaction price</b>: Wie viel bekommen wir? (inkl. variabler Teile, Erwartungswert)", "<b>Allocate</b>: Preis nach <b>relativen Einzelpreisen</b> aufteilen", "<b>Recognize</b>: Umsatz, wenn die Kontrolle übergeht (Zeitpunkt oder über Zeit)"],
+    "Bohnen (Einzelpreis 15) + Tasse (5), zusammen für 17: Bohnen 15/20 × 17 = <b>12.75</b>, Tasse 4.25.",
+    "Ein Agent (Vermittler) bucht nur seine <b>Provision</b> als Umsatz, nicht den Gesamtpreis.")
+],
+"u12.1": [
+  C("Percentage-of-Completion in 4 Schritten",
+    "Bei langfristigen Aufträgen wird der Gewinn nach Baufortschritt verteilt. Der Fortschritt wird über die Kosten gemessen (cost-to-cost).",
+    ["<b>Total est. cost</b> = Kosten bisher (kumuliert) + geschätzte Restkosten", "<b>% complete</b> = Kosten bisher / Total est. cost", "<b>Total est. GP</b> = Vertragspreis − Total est. cost", "<b>GP bis heute</b> = % × Total est. GP", "<b>GP dieses Jahr</b> = GP bis heute − GP aus Vorjahren"],
+    "Nance 2024: Kosten bisher 2.64M + Rest 1.76M = 4.4M → 60%. GP 6.0M − 4.4M = 1.6M × 60% = 960,000 kumuliert − 750,000 (2023) = <b>210,000</b>.",
+    "<b>Billings und Collections ignorieren!</b> Sie stehen fast immer in der Aufgabe, spielen für den Gewinn aber keine Rolle."),
+  C("Kosten pro Jahr vs. kumuliert",
+    "Lies genau, ob die Kosten-Zeile <b>kumuliert</b> (costs to date) oder <b>pro Jahr</b> (costs incurred during the year) angegeben ist.",
+    ["„Costs to date“ → direkt verwenden", "„Costs incurred“ pro Jahr → erst aufaddieren zu Kosten bisher", "Dann wie gewohnt: % = Kosten bisher / (Kosten bisher + Restkosten)"],
+    "Handmade 2021: Kosten 2020 3.2M + 2021 3.5M = 6.7M bisher + Rest 3.8M = 10.5M → 63.81% × GP 3.5M = 2,233,333 − 1,280,000 = <b>953,333</b>.",
+    null),
+  C("Buchungen beim POC",
+    "Die Buchungen folgen immer demselben Dreiklang:",
+    ["Kosten: Dr Construction in Process / Cr Materials, Cash", "Rechnung: Dr Accounts Receivable / Cr Billings on Construction in Process", "Gewinn: Dr Construction in Process (= GP), Dr Construction Expenses (= Kosten des Jahres) / Cr Revenue from Long-Term Contracts (= % × Preis)"],
+    "Grant: 60% × 8M = 4.8M Revenue; Kosten 3.6M; GP 1.2M → Dr CIP 1.2M, Dr Construction Expenses 3.6M / Cr Revenue 4.8M.",
+    null)
+],
+"u12.2": [
+  C("Completed contract",
+    "Bis zur Fertigstellung wird kein Gewinn gebucht, im Fertigstellungsjahr dann der gesamte.",
+    ["Nicht fertig → GP = 0", "Fertig → GP = Preis − <b>tatsächliche</b> Gesamtkosten", "Prüfe trotzdem jedes Jahr, ob ein Gesamtverlust droht (siehe nächste Karte)"],
+    "Parker: 2017 → 0; 2018 fertig → 5.5M − 3.35M = <b>2.15M</b>.",
+    null),
+  C("Verlustverträge",
+    "Ist absehbar, dass der Auftrag insgesamt Verlust macht, wird der <b>gesamte</b> Verlust sofort gebucht, bei beiden Methoden.",
+    ["Total est. cost = Kosten bisher + Restkosten", "Ist das größer als der Preis → erwarteter Verlust = Total est. cost − Preis", "Diesen Betrag sofort als Verlust erfassen (negativ)", "Beim POC zusätzlich früher erfasste Gewinne zurückdrehen"],
+    "Kirby: 2.56M + 3.28M = 5.84M > Preis 5.6M → Verlust <b>−240,000</b> sofort, auch bei Completed contract.",
+    "Ein Auftrag mit erwartetem <b>Gewinn</b>, der noch nicht fertig ist, ergibt bei Completed contract 0. Ein Auftrag mit erwartetem <b>Verlust</b> ergibt sofort den vollen Verlust.")
+]
+};
+
+// Lösungsweg-Hinweise pro Aufgabe (ex-Code). Zeigen den Weg, nicht das Ergebnis.
+const HINTS = {
+"1.1": "Single-step weist Gross profit gar nicht aus. Multiple-step: Sales − COGS.",
+"1.2": "Gross billings − Returns & allowances − Sales discounts. Freight-out ist ein Selling expense und gehört nicht hier rein.",
+"1.3": "Stufe für Stufe: Revenue − COGS → − Selling − Admin + Other income → − Financing costs → − Tax.",
+"1.5": "Drei Gleichungen: COGS = BI + Purchases − EI · GP = Sales − COGS · IBT = GP − OpEx. Immer die Gleichung mit nur einer Unbekannten zuerst.",
+"3.2": "Listenpreis × (1 − Händlerrabatt), davon nochmal Skonto abziehen, dann Steuer und Zubehör addieren.",
+"3.3": "Alles, was nötig ist, damit die Maschine läuft: Preis, Steuer, Fracht, Installation. Reparatur eines Schadens gehört nicht dazu.",
+"3.4": "Land: Kauf + Abriss − Schrotterlös + Legal + Title insurance + städtische Erschließung. Building: Architekt + Versicherung während Bau + Aushub + Bauunternehmer + Bauzinsen.",
+"3.5": "Barpreis aktivieren, nicht die Summe der Raten. Installation dazu.",
+"3.6": "1) WAAE: jede Zahlung × Monate bis 31.12. / 12. 2) Avoidable: bis 3.2M × 9%, Rest × 12%. 3) Actual: Bonds erst ab Ende Mai (7 Monate) + Note ganzes Jahr. 4) Kleineren Wert nehmen.",
+"4.1": "Loss = Buchwert − Recoverable amount. Gegenbuchung Accumulated Depreciation.",
+"4.2": "Recoverable = höherer Wert aus FV und Cash flows (VIU). Ist er größer als der Buchwert?",
+"4.3": "Carrying = Cost − Acc. Dep. IFRS: Recoverable = max(FV, Cash flows). Danach neue Abschreibung = neuer BV / 4. Reversal max bis BV ohne Impairment.",
+"4.4": "Erst Carrying Ende 2022 (2 Jahre à 1M Abschreibung). Dann Impairment, dann neue Abschreibung über 4 Jahre, dann Reversal mit Deckel „BV ohne Impairment“.",
+"4.5": "BV nach 6 Jahren + Overhaul. Restnutzungsdauer = 15 − 6.",
+"5.1": "Rate = (Kauf + Development − Restwert) / Tonnen. Aufwand nur für verkaufte Tonnen.",
+"5.2": "Jeden Kostenblock durch die passende Menge teilen: Mine und Gebäude durch Gesamttonnen, laufende Kosten durch die abgebauten Tonnen des Jahres.",
+"5.4": "Jahresbetrag = 150,000 / 10. Monate vom 1. Mai 2022 bis 31. Dez 2025 zählen.",
+"5.5": "Erst Amortisation bis Ende 2021 (16 Monate) abziehen, dann Verteidigungskosten addieren, dann durch 5 Restjahre.",
+"5.6": "Amortisation über 10 Jahre (die kürzere Dauer). Nach 5 Jahren ist das Patent wertlos → Restbuchwert komplett abschreiben.",
+"5.7": "Net assets zum FV = Assets − Liabilities + Aufwertung Land. Goodwill = Kaufpreis − das.",
+"6.2": "Bei Zahlungswahrscheinlichkeit: Ausfall = 1 − %. Summe = Ziel. Cr-Saldo abziehen, Dr-Saldo addieren.",
+"6.4": "Allowance vor Anpassung = Anfang − Write-offs + Recoveries. Ziel = 5% × AR. Expense = Ziel − vorher.",
+"6.5": "% of receivables → Saldo am Ende ist einfach das Ziel.",
+"6.6": "Saldo vor Anpassung = Anfang + gebuchte Provision − Write-offs. Anpassung auf Aging-Ziel. Gesamtaufwand = Provision + Anpassung.",
+"6.7": "Gleichung: Anfang + Expense − Write-offs = Ende. Nach Write-offs umstellen.",
+"6.8": "% of AR: Ziel − Cr-Saldo. % of sales: % × (Sales − Returns), Saldo egal.",
+"6.9": "Wie 6.8. Bei Dr-Saldo wird er beim AR-Ansatz addiert, beim Sales-Ansatz ignoriert.",
+"7.1": "Neue Note: Discount = 160,000 × 9%. Cash erhalten = 160,000 − Discount. Zum Jahresende: Discount × 4/12.",
+"7.5": "Accrual: alles erwartete sofort 2024 (700 × (30 + 60)). Cash basis: Aufwand erst bei Zahlung 2025.",
+"7.7": "Coupons erwartet = Tüten × 40%. Leinen = Coupons / 8. × 2 €. Liability = erwartet − eingelöst.",
+"7.8": "Kosten pro Einlösung = 2 + 6 − 5. Einlösungen = Coupons / 100. P2: Erst die Rest-Coupons aus P1 gegen die Liability, dann der Rest als Aufwand.",
+"8.5": "Jeder Verkauf: Erlös vs. Kosten (60 pro Aktie). Darüber → Cr PIC-Treasury, darunter → Dr PIC-Treasury.",
+"8.6": "RE − Stock dividend zu Marktpreis (Aktien × 18) − Verlust.",
+"8.7": "Preferred pro Jahr = 100,000 × 5 × 8%. × 3 Jahre. Erst Preferred bedienen, Rest Common.",
+"8.8": "Stock dividend ändert Total equity nicht. Cash dividend auf die Aktienzahl NACH dem Stock dividend.",
+"9.2": "Tabelle: jeder Zeitraum × 1.2 für alles vor dem 1. Mai. Rückkauf und Ausgabe nur ab Datum.",
+"9.3": "Alles vor dem 1. Juli × 2. Zeiträume: Jan–Feb, Mär–Jun, Jul–Sep, Okt–Dez.",
+"9.5": "Basic = NI / Aktien. Bonds: Zinsen × (1 − 30%) / (5,000 × 20). Ist das größer als Basic → antidilutiv.",
+"9.6": "Bonds: 300 × 1,000 × 6% × 0.7 / (300 × 50). Warrants: 16,000 − 16,000 × 20/32. Beides in Zähler und Nenner.",
+"9.8": "Bedingung erfüllt (410k ≥ 400k) → 50,000 Aktien in den Diluted-Nenner.",
+"9.10": "Gewichtete Aktien (neue Aktien × 6/12) + Optionen nach Treasury-share method.",
+"10.1": "(a) Unrealisierte Beträge der drei Jahre addieren. (b) Cost und FV summieren. (c) Ziel (FV − Cost) minus alter Saldo.",
+"10.2": "Equity method: Kauf + 25% NI − 25% Cash dividends. Stock dividend ignorieren.",
+"10.3": "FV: Anteil der Dividenden = Ertrag. Equity: Investment + Anteil NI − Anteil Dividenden, Jahr für Jahr.",
+"10.4": "Realized = (Aktien × Preis − Gebühr) − Cost. Unrealized 2024 = FV − Cost.",
+"10.5": "20% → bei FV ohne FV-Angabe bleibt Cost. Equity: + 20% Earnings − 20% Dividends.",
+"10.6": "Anteil = 4,000 / 10,000. Revenue = Anteil × Earnings.",
+"11.1": "Total cost = bisher + Rest. % = bisher / total. GP = % × (Preis − total cost). Billings ignorieren.",
+"11.2": "Total est. cost mit dem Preis vergleichen. Droht ein Verlust?",
+"11.4c": "% = 3.6M / 6M. Revenue = % × 8M. GP = Revenue − Kosten bisher → in CIP.",
+"11.5": "% = 1.65 / 3.0. Revenue = % × 5M. GP 2025 = Endgewinn − GP 2024.",
+"11.6": "Jedes Jahr: % kumuliert, GP kumuliert, minus GP der Vorjahre.",
+"R1": "Serie 1 ist abgelaufen und alle Coupons sind eingereicht → keine Restschuld. Serie 2: 50% × Wert − bereits gezahlt.",
+"R2": "Sales / 2,000 × 100 = maximale Cashbacks × 80% = Expense. Liability = Expense − gezahlt.",
+"R3": "Pro Vertrag: fertig? → Gewinn. Nicht fertig mit Gewinn → 0. Nicht fertig mit erwartetem Verlust → Verlust sofort.",
+"R4": "POC 2017: % = 1.95 / (1.95 + 1.3). CC: alles im Fertigstellungsjahr.",
+"R5": "Achtung, Kosten pro Jahr → für % erst kumulieren. Jahr für Jahr: GP kumuliert − Vorjahre.",
+"R6": "WA-Tabelle: alles vor dem 1. Juni × 2. Basic: NI − 8% × 1M. Optionen: Treasury-share. Preferred: Dividende zurück + 200,000 Aktien.",
+"R7": "Neue Aktien = 100,000 / 10 × 3. Zähler: Gewinn + Zinsen − Steuer darauf.",
+"R8": "NI − Preferred dividends, dann durch Aktien.",
+"R9": "Tabelle: vor 1. Juli × 1.1 × 3, vor 1. Sep × 3, danach normal.",
+"R11": "Kauf + 30% NI − 30% Cash dividend. Stock dividend ignorieren.",
+"R12": "Verkaufte Aktien × Preis + Wert des Patents.",
+"R13": "Common − Treasury + RE. Steuerschulden gehören nicht dazu.",
+"R14": "Stock dividend zu Marktpreis + Cash dividend auf die erhöhte Aktienzahl.",
+"R18a": "Saldo vor Anpassung = Anfang − Write-offs + Recoveries. Ziel 5% × AR.",
+"R18b": "Jede Altersklasse × %. Summe = Ziel. Expense = Ziel − 9,800.",
+"R19": "% of receivables → Saldo = Ziel.",
+"R20": "Kosten pro Wrapper = 1.50 / 20. 2024-Aufwand: 2024 eingelöst + für 2025 erwartet. 2025: davon die 2024er-Wrapper abziehen.",
+"R21": "Unrealisiert jedes Jahr = FV Ende − FV Anfang. Realisiert = Verkauf − Cost.",
+"R22": "Treasury: Kauf, zwei Verkäufe (über/unter 30). Stock dividend 10% auf 100,000 Aktien zu 32. RE + NI.",
+"R23": "Basic, dann Bonds: 20M × 5% × 0.7 / (20,000 × 30). Kleiner als Basic → einbeziehen."
+};
+
+// Anwenden: Konzeptkarten ersetzen, Hinweise anhängen
+UNITS.forEach(u => u.lessons.forEach((l, li) => {
+  const k = u.id + "." + li;
+  if (LEARN[k]) l.items = LEARN[k].concat(l.items.filter(it => it.t !== "learn"));
+  l.items.forEach(it => { if (it.ex && HINTS[it.ex] && !it.h) it.h = HINTS[it.ex]; });
+}));
+
+</script>
+<script>
 "use strict";
 const KEY = "ifr.v1";
 const $ = (s, r = document) => r.querySelector(s);
@@ -1013,6 +1498,19 @@ function bindView() {
   const snd = $("#snd"); if (snd) snd.onclick = () => { S.sound = !S.sound; save(); render(); };
   const rs = $("#reset"); if (rs) rs.onclick = () => ask("Wirklich den gesamten Fortschritt löschen?", "Löschen", () => { try { localStorage.removeItem(KEY); } catch (e) { } S = load(); render(); });
 }
+function showHint(it) {
+  const cards = it.lesson.items.filter(x => x.t === "learn");
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="glass strong hintbox" style="--c:${it.unit.color}"><h2>💡 Hilfe</h2>
+    ${it.h ? `<div class="steps"><b>Lösungsweg für diese Aufgabe</b><p style="margin:.4em 0 0">${esc(it.h)}</p></div>` : ""}
+    ${cards.map((c, i) => `<details ${!it.h && i === 0 ? "open" : ""}><summary>📘 ${esc(c.title)}</summary><div class="body">${c.body}</div></details>`).join("")}
+    <button class="btn" style="margin-top:12px" id="hFc">📐 Formelkarte der Unit</button>
+    <button class="btn primary" style="margin-top:10px;--c:${it.unit.color}" id="hClose">Zurück zur Aufgabe</button></div>`;
+  document.body.appendChild(m);
+  $("#hClose", m).onclick = () => m.remove();
+  $("#hFc", m).onclick = () => { m.remove(); showFormulaCard(it.unit); };
+  m.onclick = e => { if (e.target === m) m.remove(); };
+}
 function showFormulaCard(u) {
   const m = document.createElement("div"); m.className = "modal";
   m.innerHTML = `<div class="glass strong" style="--c:${u.color}"><h2>📐 ${esc(u.title)}</h2>${u.formulas.map(f => `<div class="formula">${esc(f)}</div>`).join("")}
@@ -1075,11 +1573,11 @@ function drawItem() {
   el.innerHTML = `<div class="bg"><i></i><i></i><i></i></div><div class="ptop"><button class="x" id="quit">✕</button><div class="pbar"><i style="width:${prog}%"></i></div>
     ${P.mode === "exam" ? `<span class="timer" id="tmr">${mmss(Date.now() - P.t0)}</span>` : P.mode === "lesson" ? `<span class="hearts">❤️ ${P.noHearts ? "∞" : S.hearts}</span>` : `<span class="sub small">${P.i + 1}/${P.q.length}</span>`}</div>
     <div class="pbody"><div id="item">${cur.re ? `<span class="qtag">↻ Nochmal</span> ` : ""}${tag}${R[it.t].html(it)}</div></div>
-    <div class="pfoot"><div class="in">${graded(it) && P.mode !== "exam" && (it.t === "num" || it.t === "multi" || it.t === "je") ? `<button class="btn hint" id="hintBtn" title="Formelkarte">💡</button>` : ""}
+    <div class="pfoot"><div class="in">${graded(it) && P.mode !== "exam" ? `<button class="btn hint" id="hintBtn" title="Hilfe">💡</button>` : ""}
     <button class="btn primary" id="checkBtn" ${graded(it) ? "disabled" : ""}>${graded(it) ? (P.mode === "exam" ? "Antwort speichern" : "Prüfen") : "Verstanden →"}</button></div></div>`;
   const box = $("#item"); if (R[it.t].bind) R[it.t].bind(it, box, ST);
   $("#quit").onclick = quit;
-  const hb = $("#hintBtn"); if (hb) hb.onclick = () => { ST.hint = true; showFormulaCard(it.unit); };
+  const hb = $("#hintBtn"); if (hb) hb.onclick = () => { ST.hint = true; showHint(it); };
   $("#checkBtn").onclick = () => onCheck();
   $(".pbody").scrollTop = 0;
   const first = $(".inp", box); if (first && !("ontouchstart" in window)) first.focus();
