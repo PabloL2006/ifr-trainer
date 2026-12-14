@@ -227,6 +227,9 @@ details summary::-webkit-details-marker{display:none}
 .term{padding:12px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
 .term>b{display:block;font-size:16px;margin-bottom:4px}.term p{margin:.2em 0;font-size:15.5px;line-height:1.5}
 .term .eg{color:var(--sub);font-size:14.5px}
+.btn,.opt,.chips button,.ordbtn,.drcr,.tabs button,.seg button,.iconbtn{position:relative}
+.hsw{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:.011;z-index:3;cursor:pointer;border-radius:inherit}
+button[disabled] .hsw{pointer-events:none}
 
 </style>
 </head>
@@ -1543,9 +1546,22 @@ function haptic(n) {
   } catch (e) { }
 }
 function beep(ok) { sfx(ok ? "ok" : "bad"); haptic(ok ? 1 : 2); }
+// iOS 26.5+: Haptik nur noch bei echtem Tipp auf einen Switch. Deshalb liegt über jedem tippbaren Element
+// ein unsichtbarer <input type=checkbox switch>; der Tipp trifft ihn, der Klick blubbert zum Button weiter.
+const HSEL = "#player .opt, #player .chips button, #player .ordbtn, #player .drcr, #checkBtn, #nextBtn, #hintBtn, .tabs button, .node, .seg button, [data-go], [data-review], [data-mix], [data-exam]";
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function hapify(root) {
+  if (!IOS || S.haptics === false) { document.querySelectorAll(".hsw").forEach(x => x.remove()); return; }
+  (root || document).querySelectorAll(HSEL).forEach(el => {
+    if (el.querySelector(":scope > .hsw")) return;
+    const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.className = "hsw"; i.tabIndex = -1; i.setAttribute("aria-hidden", "true");
+    el.appendChild(i);
+  });
+}
+new MutationObserver(() => hapify()).observe(document.body, { childList: true, subtree: true });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("#player .opt, #player .chips button, #player .ordbtn, #player .drcr, .tabs button, .node, .seg button");
-  if (t) { sfx("tap"); haptic(1); }
+  if (t) { sfx("tap"); if (!IOS) haptic(1); }
 }, true);
 
 // ── Number parsing: returns candidate interpretations ──
@@ -1652,7 +1668,7 @@ R.je = {
         const k = +row.dataset.k, r = st.v[k];
         $("select", row).onchange = e => { r.a = e.target.value; updReady(); };
         $(".drcr", row).onclick = () => { if (st.locked) return; r.s = r.s === "D" ? "C" : "D"; draw(); };
-        $("input", row).oninput = e => { r.m = e.target.value; updReady(); };
+        $("input:not(.hsw)", row).oninput = e => { r.m = e.target.value; updReady(); };
         $(".rm", row).onclick = () => { if (st.locked || st.v.length <= 1) return; st.v.splice(k, 1); draw(); updReady(); };
       });
     };
@@ -1741,7 +1757,7 @@ function viewPractice() {
     return `<div class="li"><span class="dot" style="background:${u.color}"></span><div class="grow">${esc(u.title)}<div class="pbar" style="margin-top:6px;height:6px;--c:${u.color}"><i style="width:${Math.round(unitProgress(u) * 100)}%"></i></div></div><span class="sub small">${strong}/${ids.length} sicher</span><button class="iconbtn" style="background:var(--glass2);color:var(--txt);width:36px;height:36px" data-drill="${u.id}">▶</button></div>`;
   }).join("")}</div></div>
   <div class="glass card"><div class="row"><div class="grow"><b>Sound</b><div class="sub small">Feedback-Töne (iPhone: Stummschalter muss aus sein)</div></div><button class="btn" style="width:auto" id="snd">${S.sound ? "An" : "Aus"}</button></div>
-  <div class="row" style="margin-top:10px"><div class="grow"><b>Vibration</b><div class="sub small">Haptisches Feedback (iPhone ab iOS 18)</div></div><button class="btn" style="width:auto" id="hap">${S.haptics === false ? "Aus" : "An"}</button></div>
+  <div class="row" style="margin-top:10px"><div class="grow"><b>Vibration</b><div class="sub small">Bei jedem Tipp (iPhone: System-Haptik muss an sein)</div></div><button class="btn" style="width:auto" id="hap">${S.haptics === false ? "Aus" : "An"}</button></div>
   <button class="btn" style="margin-top:12px;color:var(--bad)" id="reset">Fortschritt zurücksetzen</button></div>`;
   return h;
 }
@@ -1797,7 +1813,7 @@ function bindView() {
   $$(".seg").forEach(sg => $$("button", sg).forEach(b => b.onclick = () => { $$("button", sg).forEach(x => x.classList.remove("on")); b.classList.add("on"); }));
   $$("[data-w]").forEach(c => c.onchange = () => { S.written[c.dataset.w] = c.checked; if (c.checked) addXp(15); save(); });
   const snd = $("#snd"); if (snd) snd.onclick = () => { S.sound = !S.sound; save(); render(); if (S.sound) sfx("ok"); };
-  const hp = $("#hap"); if (hp) hp.onclick = () => { S.haptics = S.haptics === false; save(); render(); if (S.haptics) haptic(2); };
+  const hp = $("#hap"); if (hp) hp.onclick = () => { S.haptics = S.haptics === false; save(); render(); hapify(); if (S.haptics) haptic(2); };
   const rs = $("#reset"); if (rs) rs.onclick = () => ask("Wirklich den gesamten Fortschritt löschen?", "Löschen", () => { try { localStorage.removeItem(KEY); } catch (e) { } S = load(); render(); });
 }
 function showHint(it) {
