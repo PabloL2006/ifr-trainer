@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>IFR Trainer</title>
 <meta name="claude:search" content="Duolingo-artiges Lernspiel für International Financial Reporting (IFRS) mit Lernpfad, Lektionen, Buchungssatz-Baukasten, Spaced Repetition und Probeklausur. Liquid-Glass-Design im Apple-Stil, für iPhone als Web-App. Themen: EPS, Provisions, Receivables, Equity, Investments, Revenue Recognition, PPE.">
 <meta name="description" content="Lernspiel International Financial Reporting, SRH Heidelberg">
@@ -230,6 +230,13 @@ details summary::-webkit-details-marker{display:none}
 .btn,.opt,.chips button,.ordbtn,.drcr,.tabs button,.seg button,.iconbtn{position:relative}
 .hsw{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:.011;z-index:3;cursor:pointer;border-radius:inherit}
 button[disabled] .hsw{pointer-events:none}
+
+/* iOS: kein Auto-Zoom bei Eingabefeldern (ab 16px), Hintergrund festhalten */
+input:not(.hsw),select,textarea{font-size:16px!important}
+.jrow select,.jrow input:not(.hsw){font-size:16px!important}
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.player .pbody{overscroll-behavior:contain;touch-action:pan-y}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 </style>
 </head>
@@ -1912,11 +1919,17 @@ function startExam(n, src) {
   while (pick.length < n && keys.length) { keys = shuffle(keys); for (const k of keys) { if (pick.length >= n) break; const x = byU[k].shift(); if (x) pick.push(x); } keys = keys.filter(k => byU[k].length); }
   startSession(pick, "exam", { title: "Probeklausur", color: "#7c8cff" });
 }
+let lockY = 0;
+function lockBody(on) {
+  const b = document.body;
+  if (on && !b.classList.contains("locked")) { lockY = scrollY; b.style.top = -lockY + "px"; b.classList.add("locked"); }
+  else if (!on && b.classList.contains("locked")) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); }
+}
 function startSession(items, mode, meta) {
   regen();
   P = { q: items.map(it => ({ it, re: false })), i: 0, mode, meta, ok: 0, bad: 0, first: {}, combo: 0, xp: 0, t0: Date.now(), res: [], noHearts: S.hearts <= 0 && mode === "lesson" };
   const el = document.createElement("div"); el.className = "player"; el.id = "player";
-  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  document.body.appendChild(el); lockBody(true);
   drawItem();
   if (mode === "exam") P.tick = setInterval(() => { const t = $("#tmr"); if (t) t.textContent = mmss(Date.now() - P.t0); }, 1000);
 }
@@ -2002,7 +2015,7 @@ function quit() {
   if ((P.mode !== "exam" && P.i > 0) || (P.mode === "exam" && P.res.length)) return ask(P.mode === "exam" ? "Klausur abbrechen?" : "Lektion abbrechen? Der Fortschritt dieser Lektion geht verloren.", "Abbrechen", closePlayer);
   closePlayer();
 }
-function closePlayer() { clearInterval(P && P.tick); $("#player")?.remove(); document.body.style.overflow = ""; P = null; render(); }
+function closePlayer() { clearInterval(P && P.tick); $("#player")?.remove(); P = null; render(); lockBody(false); }
 function finish() {
   clearInterval(P.tick);
   const tot = P.ok + P.bad, acc = tot ? Math.round(P.ok / tot * 100) : 100, el = $("#player"), dur = mmss(Date.now() - P.t0);
