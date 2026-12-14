@@ -1924,13 +1924,15 @@ function viewPlan() {
     <li>Zinsaktivierung: niedrigeren Wert aus Avoidable und Actual nehmen.</li>
   </ul></div></div>`;
 }
+const OPENF = new Set();
 function viewFormulas() {
   return `<h1>Formelblatt</h1><div class="sub" style="margin:0 4px 6px">Abhaken, wenn du die Karte von Hand geschrieben hast.</div>` + UNITS.map(u => `
-    <details class="glass card" style="--c:${u.color}"><summary><span class="dot" style="background:${u.color}"></span><span class="grow">${esc(u.title)}</span>${S.written[u.id] ? "✍️" : ""}</summary>
+    <details class="glass card" data-f="${u.id}" ${OPENF.has(u.id) ? "open" : ""} style="--c:${u.color}"><summary><span class="dot" style="background:${u.color}"></span><span class="grow">${esc(u.title)}</span>${S.written[u.id] ? "✍️" : ""}</summary>
     <div style="margin-top:10px">${u.formulas.map(f => `<div class="formula">${esc(f)}</div>`).join("")}</div>
     <label class="check"><input type="checkbox" data-w="${u.id}" ${S.written[u.id] ? "checked" : ""}> Von Hand geschrieben</label></details>`).join("");
 }
 function bindView() {
+  $$("details[data-f]").forEach(d => d.ontoggle = () => d.open ? OPENF.add(d.dataset.f) : OPENF.delete(d.dataset.f));
   $$("[data-go]").forEach(b => b.onclick = () => startLesson(b.dataset.go));
   $$("[data-review]").forEach(b => b.onclick = () => startReview());
   $$("[data-mix]").forEach(b => b.onclick = () => startMix());
@@ -2222,11 +2224,13 @@ async function syncNow(silent) {
   try {
     const rows = await rest("GET", "progress?select=data");
     const remote = rows && rows[0] ? rows[0].data : null;
+    const before = JSON.stringify(pick(S));
     const merged = remote ? mergeState(S, remote) : S;
     Object.assign(S, merged); localSave();
+    const changed = JSON.stringify(pick(S)) !== before;
     await rest("POST", "progress", { user_id: AUTH.uid, data: pick(S), updated_at: new Date().toISOString() }, { Prefer: "resolution=merge-duplicates,return=minimal" });
     syncState.last = Date.now();
-    if (!P) render();
+    if (!P && changed && !document.querySelector(".modal")) { const y = scrollY; render(); scrollTo(0, y); }
   } catch (e) { syncState.err = e.message; }
   syncState.busy = false; refreshAcct();
 }
