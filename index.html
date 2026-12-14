@@ -238,11 +238,69 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .player .pbody{overscroll-behavior:contain;touch-action:pan-y}
 html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
+/* ── Desktop ── */
+#side,#rail{display:none}
+@media (hover:hover){
+  .btn:hover{filter:brightness(1.08)}
+  .opt:hover{border-color:color-mix(in srgb,var(--c,var(--accent)) 60%,transparent);transform:translateY(-1px)}
+  .opt{transition:transform .12s,border-color .12s,background .12s}
+  .node:hover .disc{transform:translateY(-4px) scale(1.04)}
+  .chips button:hover,.ordbtn:hover,.urow:hover,.sidebtn:hover{background:var(--glass2);filter:brightness(1.1)}
+}
+@media (min-width:1080px){
+  #tabs,.mobile-only{display:none!important}
+  #shell{display:grid;grid-template-columns:250px minmax(0,640px) 340px;gap:32px;justify-content:center;max-width:1440px;margin:0 auto;padding:28px 28px 0}
+  #app{max-width:none;margin:0;padding:0 0 80px;min-height:auto}
+  #side{display:flex;flex-direction:column;gap:6px;position:sticky;top:28px;height:calc(100dvh - 56px);padding:18px 14px;border-radius:28px}
+  #rail{display:flex;flex-direction:column;gap:16px;position:sticky;top:28px;align-self:start;max-height:calc(100dvh - 56px);overflow:auto;padding-bottom:20px;scrollbar-width:none}
+  .logo{display:flex;gap:12px;align-items:center;padding:6px 8px 18px}
+  .logo img{width:44px;height:44px;border-radius:12px;box-shadow:0 6px 18px rgba(80,90,255,.35)}
+  .logo b{display:block;font-size:17px}.logo span{font-size:12px;color:var(--sub);font-weight:600}
+  .sidenav{display:flex;flex-direction:column;gap:4px}
+  .sidebtn{display:flex;gap:14px;align-items:center;width:100%;border:0;background:transparent;padding:13px 14px;border-radius:16px;font-size:15.5px;font-weight:700;color:var(--sub);cursor:pointer;text-align:left}
+  .sidebtn span{font-size:20px;width:26px;text-align:center}
+  .sidebtn.on{background:var(--glass2);color:var(--txt);box-shadow:inset 0 1px 0 var(--glassHi),0 0 0 1px var(--line)}
+  .keys{padding:12px 8px 2px;line-height:1.6}
+  .rcard{padding:18px;border-radius:24px}
+  .rcard h3{margin:4px 0 2px;font-size:17px}
+  .hero{text-align:center;background:linear-gradient(150deg,color-mix(in srgb,#6a5cff 40%,transparent),color-mix(in srgb,#00aaff 22%,transparent))}
+  .hero .countdown{font-size:64px}
+  .statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .statrow div{padding:10px 4px;border-radius:14px;background:var(--glass2)}
+  .statrow b{display:block;font-size:17px}.statrow span{font-size:11.5px;color:var(--sub);font-weight:650}
+  .ulist{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+  .urow{display:flex;gap:10px;align-items:center;border:0;background:transparent;padding:8px 6px;border-radius:12px;font-size:13.5px;font-weight:650;cursor:pointer;text-align:left;color:var(--txt)}
+  .mini{width:70px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;flex:none}.mini i{display:block;height:100%;border-radius:9px}
+  h1{font-size:34px;margin-top:0}
+  .unit{margin:8px 0 40px;scroll-margin-top:28px}
+  .uhead{padding:22px 24px;border-radius:26px}.uhead h2{font-size:24px}
+  .path{gap:20px;padding:22px 0 8px}
+  .node .disc{width:92px;height:92px;font-size:36px}
+  .node .lbl{font-size:14px;max-width:190px}
+  /* Lektion */
+  .ptop,.pbody,.pfoot .in,.sheet .in{max-width:780px}
+  .ptop{padding-top:28px}
+  .pbody{padding-top:18px}
+  .q{font-size:23px}
+  .learn h2{font-size:28px}.learn .body{font-size:17.5px}
+  .opt{font-size:17px;padding:17px 18px}
+  #item .opt{counter-increment:opt}
+  #item{counter-reset:opt}
+  #item .opt::before{content:counter(opt);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;margin-right:12px;font-size:13px;font-weight:800;background:var(--glass2);border:1px solid var(--line);color:var(--sub)}
+  .tfrow .opt::before{display:none!important}
+  .sheet{border-radius:28px 28px 0 0}
+  .pfoot{padding-bottom:24px}
+  .modal .glass{max-width:560px}
+}
+@media (min-width:700px) and (max-width:1079px){
+  #app{max-width:720px}
+}
+
 </style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
-<main id="app"></main>
+<div id="shell"><aside id="side" class="glass strong"></aside><main id="app"></main><aside id="rail"></aside></div>
 <nav class="tabs glass strong" id="tabs"></nav>
 <script>
 // IFR Trainer – Inhalte. Fragen auf Englisch (Klausursprache), Erklärungen auf Deutsch.
@@ -1502,7 +1560,7 @@ function addXp(n) {
 const ITEMS = {}, LESSONS = [];
 UNITS.forEach(u => u.lessons.forEach((l, li) => {
   l.key = u.id + "." + li; l.unit = u; l.idx = li; LESSONS.push(l);
-  l.items.forEach((it, ii) => { it.id = l.key + "." + ii; it.unit = u; it.lesson = l; ITEMS[it.id] = it; });
+  l.items.forEach((it, ii) => { if (typeof it.unit === "string") it.su = it.unit; it.id = l.key + "." + ii; it.unit = u; it.lesson = l; ITEMS[it.id] = it; });
 }));
 const graded = it => it.t !== "learn";
 const unitById = id => UNITS.find(u => u.id === id);
@@ -1656,11 +1714,11 @@ R.tf = {
   check: (it, st, el) => { const ok = st.v === it.a; $$(".opt", el).forEach(b => { const v = b.dataset.v === "1"; if (v === it.a) b.classList.add("right"); else if (v === st.v) b.classList.add("wrong"); }); return { ok, sol: it.a ? "True" : "False" }; }
 };
 R.num = {
-  html: it => `<div class="q">${esc(it.q)}</div><input class="inp" inputmode="decimal" autocomplete="off" placeholder="Antwort${it.unit ? " in " + it.unit : ""} …">
+  html: it => `<div class="q">${esc(it.q)}</div><input class="inp" inputmode="decimal" autocomplete="off" placeholder="Antwort${it.su ? " in " + it.su : ""} …">
     <div class="sub small" style="margin:8px 4px">Verlust/negativ mit Minus oder (Klammern). 1.2m und 1,200,000 gehen auch.</div>`,
   bind: (it, el, st) => { const i = $(".inp", el); i.oninput = () => { st.v = i.value; updReady(); }; i.onkeydown = e => { if (e.key === "Enter") $("#checkBtn")?.click(); }; },
   ready: (it, st) => parseNum(st.v).length > 0,
-  check: (it, st, el) => { const ok = numOk(st.v, it.a, it.alt, it.tol); const i = $(".inp", el); i.classList.add(ok ? "right" : "wrong"); i.disabled = true; return { ok, sol: fmt(it.a) + (it.unit || "") }; }
+  check: (it, st, el) => { const ok = numOk(st.v, it.a, it.alt, it.tol); const i = $(".inp", el); i.classList.add(ok ? "right" : "wrong"); i.disabled = true; return { ok, sol: fmt(it.a) + (it.su || "") }; }
 };
 R.multi = {
   html: it => `<div class="q">${esc(it.q)}</div>` + it.parts.map((p, i) => `<div class="part"><label>${esc(p.l)}</label><input class="inp" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="…"></div>`).join(""),
@@ -1747,20 +1805,44 @@ function render() {
   regen(); save();
   const views = { learn: viewLearn, plan: viewPlan, practice: viewPractice, formulas: viewFormulas };
   app().innerHTML = topBar() + views[TAB]();
-  $("#tabs").innerHTML = [["learn", "🗺️", "Lernpfad"], ["practice", "🎯", "Üben"], ["plan", "🧭", "Strategie"], ["formulas", "📐", "Formeln"]]
-    .map(([k, i, l]) => `<button class="${TAB === k ? "on" : ""}" data-t="${k}"><b>${i}</b>${l}</button>`).join("");
-  $$("#tabs button").forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); scrollTo(0, 0); });
+  const NAV = [["learn", "🗺️", "Lernpfad"], ["practice", "🎯", "Üben"], ["plan", "🧭", "Strategie"], ["formulas", "📐", "Formeln"]];
+  $("#tabs").innerHTML = NAV.map(([k, i, l]) => `<button class="${TAB === k ? "on" : ""}" data-t="${k}"><b>${i}</b>${l}</button>`).join("");
+  $("#side").innerHTML = sideHtml(NAV); $("#rail").innerHTML = railHtml();
+  $$("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); scrollTo(0, 0); });
+  $$("[data-unit]").forEach(b => b.onclick = () => { if (TAB !== "learn") { TAB = "learn"; render(); } document.getElementById("unit-" + b.dataset.unit)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
   bindView();
+}
+function sideHtml(NAV) {
+  return `<div class="logo"><img src="icon-192.png" alt=""><div><b>IFR Trainer</b><span>SRH · Klausur 18.12.</span></div></div>
+    <nav class="sidenav">${NAV.map(([k, i, l]) => `<button class="sidebtn ${TAB === k ? "on" : ""}" data-t="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>
+    <div class="grow"></div>
+    <button class="sidebtn" onclick="openAccount()"><span>${typeof syncBadge === "function" ? syncBadge() : "👤"}</span>${typeof AUTH !== "undefined" && AUTH ? "Konto · Sync an" : "Anmelden"}</button>
+    <div class="sub small keys">Tasten in Lektionen: <b>1–4</b> wählen · <b>Enter</b> prüfen · <b>H</b> Hilfe · <b>Esc</b> beenden</div>`;
+}
+function railHtml() {
+  const dl = daysLeft(), p = PLAN[planIndex()], nl = nextLesson(), due = dueItems().length;
+  const us = p.units.map(unitById).filter(Boolean), tp = us.length ? Math.round(us.reduce((s, u) => s + unitProgress(u), 0) / us.length * 100) : 0;
+  const today = S.dayXp[todayStr()] || 0;
+  return `<div class="glass rcard hero"><div class="countdown">${dl}</div><div class="sub">${dl === 1 ? "Tag" : "Tage"} bis zur Klausur am 18.12.</div>
+      <div class="statrow"><div><b>🔥 ${S.streak}</b><span>Streak</span></div><div><b>⚡ ${S.xp}</b><span>XP</span></div><div><b style="color:#ff5a6e">❤️ ${S.hearts}</b><span>Herzen</span></div></div>
+      <div class="sub small" style="margin-top:10px">Heute: ${today} XP</div></div>
+    <div class="glass rcard"><div class="sub">Heute · ${esc(p.day)}</div><h3>${us.length ? us.map(u => esc(u.title)).join(" · ") : "Probeklausur"}</h3>
+      ${us.length ? `<div class="pbar" style="margin:10px 0 6px"><i style="width:${tp}%"></i></div><div class="sub small">${tp}% vom Tagesziel</div>` : ""}
+      ${nl ? `<button class="btn primary" style="margin-top:12px;--c:${nl.unit.color}" data-go="${nl.key}">▶ ${esc(nl.title)}</button>` : ""}</div>
+    <div class="glass rcard"><div class="row"><div class="grow"><h3>🔁 Fehlerkiste</h3><div class="sub small">${due ? due + " Aufgaben fällig" : nextDueTxt()}</div></div>
+      <button class="btn" style="width:auto" ${due ? "data-review=1" : "data-mix=1"}>${due ? "Los" : "Mix"}</button></div></div>
+    <div class="glass rcard"><h3>Fortschritt</h3><div class="ulist">${UNITS.map(u => `<button class="urow" data-unit="${u.id}"><span class="dot" style="background:${u.color}"></span><span class="grow">${esc(u.title)}${u.prio === "high" ? " 🔥" : ""}</span><span class="mini"><i style="width:${Math.round(unitProgress(u) * 100)}%;background:${u.color}"></i></span></button>`).join("")}</div></div>
+    <button class="btn primary" data-exam="2" style="--c:#7c5cff">🎓 Probeklausur starten</button>`;
 }
 function topBar() {
   const dl = daysLeft();
-  return `<div class="top glass strong"><span class="chip">⏳ ${dl} <small>${dl === 1 ? "Tag" : "Tage"}</small></span><span class="chip">🔥 ${S.streak}</span><span class="chip">⚡ ${S.xp}</span><span class="chip" style="color:#ff5a6e">❤️ ${S.hearts}</span><button class="chip acct" style="border:0;background:var(--glass2);cursor:pointer" onclick="openAccount()">${typeof syncBadge === "function" ? syncBadge() : "👤"}</button></div>`;
+  return `<div class="top glass strong mobile-only"><span class="chip">⏳ ${dl} <small>${dl === 1 ? "Tag" : "Tage"}</small></span><span class="chip">🔥 ${S.streak}</span><span class="chip">⚡ ${S.xp}</span><span class="chip" style="color:#ff5a6e">❤️ ${S.hearts}</span><button class="chip acct" style="border:0;background:var(--glass2);cursor:pointer" onclick="openAccount()">${typeof syncBadge === "function" ? syncBadge() : "👤"}</button></div>`;
 }
 function viewLearn() {
   const nl = nextLesson(), p = PLAN[planIndex()], due = dueItems().length;
   const todayUnits = p.units.map(unitById).filter(Boolean);
   const tp = todayUnits.length ? todayUnits.reduce((s, u) => s + unitProgress(u), 0) / todayUnits.length : 0;
-  let h = `<div class="glass today"><div class="row"><div class="grow"><div class="sub">Heute · ${esc(p.day)}</div>
+  let h = `<div class="glass today mobile-only"><div class="row"><div class="grow"><div class="sub">Heute · ${esc(p.day)}</div>
     <h2 style="margin:4px 0">${todayUnits.length ? todayUnits.map(u => esc(u.title)).join(" + ") : "Probeklausur & Wiederholung"}</h2>
     <div class="sub">${esc(p.note)}</div></div></div>
     ${todayUnits.length ? `<div class="pbar" style="margin:14px 0 4px"><i style="width:${Math.round(tp * 100)}%"></i></div><div class="sub small">${Math.round(tp * 100)}% vom Tagesziel</div>` : ""}
@@ -1770,7 +1852,7 @@ function viewLearn() {
     </div></div>`;
   UNITS.forEach(u => {
     const pr = unitProgress(u);
-    h += `<div class="unit"><div class="uhead" style="--c:${u.color}"><div class="grow"><div class="row" style="gap:8px;margin-bottom:4px">
+    h += `<div class="unit" id="unit-${u.id}"><div class="uhead" style="--c:${u.color}"><div class="grow"><div class="row" style="gap:8px;margin-bottom:4px">
       <span class="badge ${u.prio === "high" ? "hot" : ""}">${{ high: "🔥 Klausur-Hot", med: "Mittel", low: "Schnell", base: "Basis" }[u.prio]}</span>
       <span class="badge">${Math.round(pr * 100)}%</span></div><h2>${ICONS[u.id] || ""} ${esc(u.title)}</h2><div class="sub">${esc(u.sub)}</div></div>
       <button class="iconbtn" data-fc="${u.id}" title="Formelkarte">📐</button></div><div class="path">`;
@@ -2066,6 +2148,19 @@ function confetti() {
   const ps = Array.from({ length: 140 }, () => ({ x: W / 2, y: H * .35, vx: (Math.random() - .5) * 26, vy: -Math.random() * 26 - 6, r: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6 }));
   let f = 0; (function loop() { x.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .7; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); }); if (++f < 120) requestAnimationFrame(loop); else c.remove(); })();
 }
+
+// ── Tastatur (Desktop) ──
+document.addEventListener("keydown", e => {
+  if (!P) return;
+  const ae = document.activeElement, typing = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && !ae.classList.contains("hsw");
+  if (document.querySelector(".modal")) { if (e.key === "Escape") document.querySelector(".modal").remove(); return; }
+  if (e.key === "Escape") { quit(); return; }
+  const nb = $("#nextBtn");
+  if (e.key === "Enter") { if (nb) { e.preventDefault(); nb.click(); return; } if (!typing) { const cb = $("#checkBtn"); if (cb && !cb.disabled) { e.preventDefault(); cb.click(); } } return; }
+  if (typing) return;
+  if (/^[1-9]$/.test(e.key)) { const o = $$("#item .opt")[+e.key - 1]; if (o) o.click(); return; }
+  if (e.key.toLowerCase() === "h") { const hb = $("#hintBtn"); if (hb) hb.click(); }
+});
 
 // ── Boot ──
 render();
